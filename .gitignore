@@ -1,2 +1,32 @@
+# Postman internal CLI state (keep exported collections in postman/ tracked)
 .postman/
-postman/
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+appsettings.Development.json
+appsettings.Local.json
+
+# .NET build artifacts
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+TestResults/
+
+# Node / React frontend
+node_modules/
+dist/
+build/
+.vite/
+npm-debug.log*
+
+# IDE / OS
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store
