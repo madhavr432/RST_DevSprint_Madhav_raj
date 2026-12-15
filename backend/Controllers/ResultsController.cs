@@ -25,4 +25,11 @@ public class ResultsController(IResultService resultService) : ControllerBase
         var result = await resultService.GetByAttemptIdAsync(attemptId, User.GetUserId(), User.GetUserRole(), ct);
         return Ok(result);
     }
+
+    [HttpGet("attempt/{attemptId:int}/review")]
+    public async Task<ActionResult<ExamResultReviewDto>> GetAttemptReviewAsync(int attemptId, CancellationToken ct)
+    {
+        var review = await resultService.GetAttemptReviewAsync(attemptId, User.GetUserId(), User.GetUserRole(), ct);
+        return Ok(review);
+    }
 }

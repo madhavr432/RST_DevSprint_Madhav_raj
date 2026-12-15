@@ -178,9 +178,31 @@ public class AttemptService(
         };
 
         db.ExamAttempts.Add(newAttempt);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return await BuildSessionDtoAsync(newAttempt.Id, ct);
+        }
+        catch (DbUpdateException)
+        {
+            // Handles concurrent start calls (e.g. React StrictMode double-mount or double-click).
+            db.Entry(newAttempt).State = EntityState.Detached;
+            var concurrentAttempt = await db.ExamAttempts
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.ExaminationId == examinationId && a.StudentId == studentId, ct);
 
-        return await BuildSessionDtoAsync(newAttempt.Id, ct);
+            if (concurrentAttempt is null)
+            {
+                throw;
+            }
+
+            if (concurrentAttempt.Status != AttemptStatus.InProgress)
+            {
+                throw new ConflictException("You have already completed this examination.");
+            }
+
+            return await BuildSessionDtoAsync(concurrentAttempt.Id, ct);
+        }
     }
 
     public async Task<AttemptSessionDto> GetAttemptSessionAsync(int attemptId, int studentId, CancellationToken ct)

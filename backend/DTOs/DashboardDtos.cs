@@ -29,6 +29,24 @@ public class ActivityEventCountsDto
     public int Total { get; set; }
 }
 
+public class DashboardStudentActivityDto
+{
+    public int AttemptId { get; set; }
+    public int ExaminationId { get; set; }
+    public string ExaminationTitle { get; set; } = string.Empty;
+    public int StudentId { get; set; }
+    public string StudentName { get; set; } = string.Empty;
+    public string StudentEmail { get; set; } = string.Empty;
+    public string AttemptStatus { get; set; } = string.Empty;
+    public int TabSwitchCount { get; set; }
+    public int FullscreenExitCount { get; set; }
+    public int FocusLossCount { get; set; }
+    public int PasteAttemptCount { get; set; }
+    public int ContextMenuAttemptCount { get; set; }
+    public int TotalEvents { get; set; }
+    public DateTimeOffset? LastEventAtUtc { get; set; }
+}
+
 public class DashboardSummaryDto
 {
     public int TotalStudents { get; set; }
@@ -39,4 +57,5 @@ public class DashboardSummaryDto
     public int CompletedExaminations { get; set; }
     public IReadOnlyList<ExamParticipationSummaryDto> ExamParticipation { get; set; } = Array.Empty<ExamParticipationSummaryDto>();
     public ActivityEventCountsDto ActivityCounts { get; set; } = new();
+    public IReadOnlyList<DashboardStudentActivityDto> StudentActivities { get; set; } = Array.Empty<DashboardStudentActivityDto>();
 }

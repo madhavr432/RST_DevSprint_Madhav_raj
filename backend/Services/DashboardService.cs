@@ -48,10 +48,25 @@ public class DashboardService(AppDbContext db) : IDashboardService
             .Select(r => new { r.ExaminationId, r.IsPassed, r.Percentage })
             .ToListAsync(ct);
 
-        var eventTypes = await db.ExamActivityLogs
+        var activityLogs = await db.ExamActivityLogs
             .AsNoTracking()
             .Where(l => examIds.Contains(l.ExaminationId))
-            .Select(l => l.EventType)
+            .Select(l => new { l.ExamAttemptId, l.EventType, l.OccurredAtUtc })
+            .ToListAsync(ct);
+
+        var attempts = await db.ExamAttempts
+            .AsNoTracking()
+            .Where(a => examIds.Contains(a.ExaminationId))
+            .Select(a => new
+            {
+                a.Id,
+                a.ExaminationId,
+                ExaminationTitle = a.Examination.Title,
+                a.StudentId,
+                StudentName = a.Student.FullName,
+                StudentEmail = a.Student.Email,
+                a.Status
+            })
             .ToListAsync(ct);
 
         int totalStudents;
@@ -114,6 +129,39 @@ public class DashboardService(AppDbContext db) : IDashboardService
             };
         }).ToList();
 
+        var logsByAttempt = activityLogs
+            .GroupBy(l => l.ExamAttemptId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var studentActivities = attempts
+            .Select(a =>
+            {
+                var logs = logsByAttempt.TryGetValue(a.Id, out var list) ? list : [];
+                var counts = MonitoringService.CountEvents(logs.Select(l => l.EventType));
+                DateTimeOffset? lastEventAt = logs.Count > 0 ? logs.Max(l => l.OccurredAtUtc) : null;
+
+                return new DashboardStudentActivityDto
+                {
+                    AttemptId = a.Id,
+                    ExaminationId = a.ExaminationId,
+                    ExaminationTitle = a.ExaminationTitle,
+                    StudentId = a.StudentId,
+                    StudentName = a.StudentName,
+                    StudentEmail = a.StudentEmail,
+                    AttemptStatus = a.Status.ToString(),
+                    TabSwitchCount = counts.TabSwitch,
+                    FullscreenExitCount = counts.FullscreenExit,
+                    FocusLossCount = counts.FocusLoss,
+                    PasteAttemptCount = counts.PasteAttempt,
+                    ContextMenuAttemptCount = counts.ContextMenuAttempt,
+                    TotalEvents = counts.Total,
+                    LastEventAtUtc = lastEventAt
+                };
+            })
+            .OrderByDescending(sa => sa.TotalEvents)
+            .ThenByDescending(sa => sa.LastEventAtUtc)
+            .ToList();
+
         return new DashboardSummaryDto
         {
             TotalStudents = totalStudents,
@@ -123,7 +171,8 @@ public class DashboardService(AppDbContext db) : IDashboardService
             ActiveExaminations = activeCount,
             CompletedExaminations = completedCount,
             ExamParticipation = participation,
-            ActivityCounts = MonitoringService.CountEvents(eventTypes)
+            ActivityCounts = MonitoringService.CountEvents(activityLogs.Select(l => l.EventType)),
+            StudentActivities = studentActivities
         };
     }
 }

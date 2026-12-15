@@ -160,13 +160,21 @@ public class ExaminationService(AppDbContext db) : IExaminationService
         CancellationToken ct)
     {
         await ValidateScheduleAndSubjectAsync(request, ct);
-        var orderedQuestions = await LoadValidatedQuestionsAsync(request.QuestionIds, ct);
+        ValidateInlineQuestions(request.NewQuestions);
+
+        var existingQuestions = await LoadValidatedQuestionsAsync(request.QuestionIds, ct);
         var distinctStudentIds = await ValidateStudentIdsAsync(request.StudentIds, ct);
 
+        var now = DateTimeOffset.UtcNow;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var createdQuestions = await CreateInlineQuestionsInBankAsync(
+            request.SubjectId, request.NewQuestions, currentUserId, now, ct);
+
+        var orderedQuestions = existingQuestions.Concat(createdQuestions).ToList();
         var totalMarks = orderedQuestions.Sum(q => q.Marks);
         ValidateMarksAndPublishState(totalMarks, request.PassingMarks, orderedQuestions.Count, request.IsPublished);
 
-        var now = DateTimeOffset.UtcNow;
         var exam = new Examination
         {
             Title = request.Title.Trim(),
@@ -205,6 +213,7 @@ public class ExaminationService(AppDbContext db) : IExaminationService
 
         db.Examinations.Add(exam);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
         return await GetByIdAsync(exam.Id, currentUserId, UserRole.Administrator, ct);
     }
@@ -224,19 +233,27 @@ public class ExaminationService(AppDbContext db) : IExaminationService
 
         EnsureOwnership(exam, currentUserId, currentUserRole);
         await ValidateScheduleAndSubjectAsync(request, ct);
+        ValidateInlineQuestions(request.NewQuestions);
 
         var existingQuestionIds = exam.ExamQuestions.OrderBy(q => q.QuestionOrder).Select(q => q.QuestionId).ToList();
         var incomingQuestionIds = request.QuestionIds.Distinct().ToList();
-        var questionsChanged = !existingQuestionIds.SequenceEqual(incomingQuestionIds);
+        var questionsChanged = !existingQuestionIds.SequenceEqual(incomingQuestionIds) || request.NewQuestions.Count > 0;
 
         if (questionsChanged && await db.ExamAttempts.AnyAsync(a => a.ExaminationId == id, ct))
         {
             throw new ConflictException("Cannot modify examination questions after students have started attempts.");
         }
 
-        var orderedQuestions = await LoadValidatedQuestionsAsync(request.QuestionIds, ct);
+        var existingQuestions = await LoadValidatedQuestionsAsync(request.QuestionIds, ct);
         var distinctStudentIds = await ValidateStudentIdsAsync(request.StudentIds, ct);
 
+        var now = DateTimeOffset.UtcNow;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var createdQuestions = await CreateInlineQuestionsInBankAsync(
+            request.SubjectId, request.NewQuestions, currentUserId, now, ct);
+
+        var orderedQuestions = existingQuestions.Concat(createdQuestions).ToList();
         var totalMarks = orderedQuestions.Sum(q => q.Marks);
         ValidateMarksAndPublishState(totalMarks, request.PassingMarks, orderedQuestions.Count, request.IsPublished);
 
@@ -260,6 +277,7 @@ public class ExaminationService(AppDbContext db) : IExaminationService
         ReplaceExamAssignments(exam, distinctStudentIds);
 
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await GetByIdAsync(exam.Id, currentUserId, currentUserRole, ct);
     }
 
@@ -363,6 +381,42 @@ public class ExaminationService(AppDbContext db) : IExaminationService
         {
             throw new ForbiddenException("You can only access or modify examinations that you created.");
         }
+    }
+
+    private static void ValidateInlineQuestions(IReadOnlyList<InlineExamQuestionDto> newQuestions)
+    {
+        foreach (var q in newQuestions)
+        {
+            QuestionService.ValidateMcqOptionsAndFields(q.QuestionText, q.Marks, q.Options);
+        }
+    }
+
+    private async Task<List<Question>> CreateInlineQuestionsInBankAsync(
+        int subjectId,
+        IReadOnlyList<InlineExamQuestionDto> newQuestions,
+        int currentUserId,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        if (newQuestions.Count == 0)
+        {
+            return [];
+        }
+
+        var entities = newQuestions
+            .Select(q => QuestionService.BuildQuestionEntity(
+                subjectId,
+                q.QuestionText,
+                q.Difficulty,
+                q.Marks,
+                q.Options,
+                currentUserId,
+                now))
+            .ToList();
+
+        db.Questions.AddRange(entities);
+        await db.SaveChangesAsync(ct);
+        return entities;
     }
 
     private async Task ValidateScheduleAndSubjectAsync(UpsertExaminationRequestDto request, CancellationToken ct)

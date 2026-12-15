@@ -3,7 +3,7 @@
 > **Living Document:** Updated after every development phase so you always have an exact record of the tech stack, completed work, remaining work, and Postman API testing evidence (with screenshots).
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 5 Complete (100% Backend APIs Done!) → Next: **Phase 6 (React Frontend — 2 Separate Portals)**
+**Current Phase:** Phase 6 Complete (Backend + React Portals Done!) → Next: **Phase 7 (Postman Collection + Screenshots)**
 
 ---
 
@@ -17,7 +17,7 @@
 | **Database** | PostgreSQL 18 (`postgresql-x64-18`) | Running & Seeded | `examsphere` DB created with all 11 tables + seed data |
 | **Authentication** | JWT Bearer + `PasswordHasher<User>` | Implemented & Verified | `AuthController`, `UsersController`, `JwtTokenService`, role claims (`Administrator`, `Examiner`, `Student`) |
 | **API Docs** | Swagger / OpenAPI (`Swashbuckle.AspNetCore 10.1.0`) | Configured & Active | Includes Auth & Users endpoints with Bearer auth |
-| **Frontend** | React + Vite (Node `v26.13.1`, npm `11.20.0`) | Pending (Phase 6) | Two separate portals: Staff Portal (`/staff/*`) & Applicant Portal (`/student/*`) |
+| **Frontend** | React 19 + Vite 6 (`react-router-dom`, `lucide-react`) | Complete (`frontend/package.json`) | Two separate portals: Staff Portal (`/staff/*`) & Applicant Portal (`/student/*`), Exam Runner, clipboard scrambler + alert + DB logging |
 | **API Testing** | Postman | Workspace initialized | Collection + screenshots to be added in Phase 7 |
 | **Version Control** | Git (`2.55.0`) + GitHub | Pending (Phase 0) | Public repo `RST_DevSprint_<YourName>`, collaborator `ricrbhopal` |
 
@@ -26,8 +26,8 @@
 ## 2. Work Done vs. Work Remaining
 
 ### Summary Progress
-- **Completed:** Planning & Docs, Phase 0 (Git/Env/PostgreSQL DB), Phase 1 (EF Core Schema, Migrations, `DbSeeder`), Phase 2 (JWT Auth & User Management), Phase 3 (Subjects & Question Bank), Phase 4 (Scheduling, Assignments & Background Auto-Finalization), Phase 5 (Student Attempts, Answer Saving, Evaluation Results, Monitoring & Dashboard APIs — **Full Backend Complete**)
-- **Remaining:** Phase 6 (React Frontend — Staff & Applicant Portals), Phase 7 (Postman Collection + Screenshots), Phase 8 (Final Docs & `README.md`), Phase 9 *(Optional Bonus: Webcam AI Proctoring)*
+- **Completed:** Planning & Docs, Phases 0–5 (Full .NET 10 + PostgreSQL Backend), Phase 6 (React Staff Portal + Applicant Portal + Exam Runner + Anti-Copy Clipboard Scrambling & Browser Monitoring)
+- **Remaining:** Phase 7 (Postman Collection + Screenshots), Phase 8 (Final Docs & `README.md`), Phase 9 *(Optional Bonus: Webcam AI Proctoring)*
 
 ### Phase Tracker
 
@@ -40,8 +40,8 @@
 | **Phase 3** | Subjects & Question Bank APIs | **Done** | Implemented `SubjectService`, `QuestionService`, `SubjectsController`, `QuestionsController`; verified 13 CRUD, validation, and RBAC cases | — |
 | **Phase 4** | Exam Scheduling & Auto-Finalization | **Done** | Implemented `ExaminationService`, `EvaluationService`, `ExaminationsController`, `AttemptAutoFinalizationBackgroundService`; verified all 12 scheduling, marks, publish, and background auto-finalization checks | — |
 | **Phase 5** | Attempts, Evaluation, Results & Monitoring APIs | **Done** | Implemented `AttemptService`, `ResultService`, `MonitoringService`, `DashboardService` + 4 controllers; verified all 12 E2E student/monitoring/dashboard scenarios | — |
-| **Phase 6** | React Frontend (2 Separate Portals) | **Next** | — | Staff Portal (`/staff/*`), Applicant Portal (`/student/*`), Exam Runner, clipboard scrambler + alert + DB logging |
-| **Phase 7** | Postman Collection & End-to-End Testing | **Pending** | — | Postman collection (9 groups + 5 negative tests), live API & UI verification, Postman screenshots |
+| **Phase 6** | React Frontend (2 Separate Portals) | **Done** | Built Vite + React Staff Portal (`/staff/*`) and Applicant Portal (`/student/*`) with Exam Runner, server-synced timer, clipboard scrambling + alert + DB log; `vite build` passed | — |
+| **Phase 7** | Postman Collection & End-to-End Testing | **Next** | — | Postman collection (9 groups + 5 negative tests), live API & UI verification, Postman screenshots |
 | **Phase 8** | Final Documentation & README | **Pending** | — | `README.md`, `API-DOCUMENTATION.md`, `ER-DIAGRAM.md`, `ARCHITECTURE.md`, `HOW-TO-RUN.md`, UI screenshots |
 | **Phase 9** | *(Bonus)* Webcam AI Proctoring | **Pending** | — | MediaPipe gaze/face + TensorFlow.js phone detection (only after Phases 0–8 are 100% done) |
 
@@ -52,10 +52,10 @@
 - [x] **Feature 1:** JWT Authentication & Admin User Management (Create/Update/Deactivate, hashed passwords, RBAC)
 - [x] **Feature 2:** Subject & MCQ Question Bank CRUD (4 options, 1 correct, marks, difficulty, answers hidden from students)
 - [x] **Feature 3:** Exam Creation, Scheduling (UTC), Student Assignment, Publish toggle & Server-Side Auto-End
-- [ ] **Feature 4:** Student Exam Interface (Assigned list, instructions, navigation, auto-save, server countdown, refresh recovery, submit confirm)
+- [x] **Feature 4:** Student Exam Interface (Assigned list, instructions, navigation, auto-save, server countdown, refresh recovery, submit confirm)
 - [x] **Feature 5:** Automatic MCQ Evaluation & Role-Scoped Results (Duplicate submission/result prevention)
-- [ ] **Feature 6:** Browser Activity Monitoring (`TabSwitch`, `FocusLoss`, `FullscreenExit`, `CopyAttempt` with clipboard random-char scrambling + applicant alert + DB persistence, `PasteAttempt`, `ContextMenuAttempt`)
-- [ ] **Feature 7:** Admin & Examiner Dashboards (User/exam counts, upcoming/active/completed, participation, pass/fail summary, activity logs)
+- [x] **Feature 6:** Browser Activity Monitoring (`TabSwitch`, `FocusLoss`, `FullscreenExit`, `CopyAttempt` with clipboard random-char scrambling + applicant alert + DB persistence, `PasteAttempt`, `ContextMenuAttempt`)
+- [x] **Feature 7:** Admin & Examiner Dashboards (User/exam counts, upcoming/active/completed, participation, pass/fail summary, activity logs)
 - [ ] **Deliverables:** EF Migrations, Swagger/OpenAPI, Postman Collection, `README.md`, `/docs/*`, `.env.example` templates
 
 ---

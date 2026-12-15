@@ -78,24 +78,14 @@ public class QuestionService(AppDbContext db) : IQuestionService
     {
         await ValidateRequestAsync(request, ct);
 
-        var question = new Question
-        {
-            SubjectId = request.SubjectId,
-            QuestionText = request.QuestionText.Trim(),
-            Difficulty = request.Difficulty,
-            Marks = request.Marks,
-            CreatedByUserId = currentUserId,
-            CreatedAtUtc = DateTimeOffset.UtcNow,
-            Options = request.Options
-                .OrderBy(o => o.OptionOrder)
-                .Select(o => new QuestionOption
-                {
-                    OptionText = o.OptionText.Trim(),
-                    OptionOrder = o.OptionOrder,
-                    IsCorrect = o.IsCorrect
-                })
-                .ToList()
-        };
+        var question = BuildQuestionEntity(
+            request.SubjectId,
+            request.QuestionText,
+            request.Difficulty,
+            request.Marks,
+            request.Options,
+            currentUserId,
+            DateTimeOffset.UtcNow);
 
         db.Questions.Add(question);
         await db.SaveChangesAsync(ct);
@@ -177,26 +167,72 @@ public class QuestionService(AppDbContext db) : IQuestionService
             throw new NotFoundException($"Subject with ID {request.SubjectId} was not found.");
         }
 
-        if (request.Options.Count != 4)
+        ValidateMcqOptionsAndFields(request.QuestionText, request.Marks, request.Options);
+    }
+
+    internal static void ValidateMcqOptionsAndFields(
+        string questionText,
+        int marks,
+        IReadOnlyList<UpsertQuestionOptionDto> options)
+    {
+        if (string.IsNullOrWhiteSpace(questionText))
+        {
+            throw new BadRequestException("Question text is required.");
+        }
+
+        if (marks < 1 || marks > 100)
+        {
+            throw new BadRequestException("Question marks must be between 1 and 100.");
+        }
+
+        if (options.Count != 4)
         {
             throw new BadRequestException("Every MCQ must have exactly 4 options.");
         }
 
-        var orders = request.Options.Select(o => o.OptionOrder).OrderBy(x => x).ToArray();
+        var orders = options.Select(o => o.OptionOrder).OrderBy(x => x).ToArray();
         if (!orders.SequenceEqual([1, 2, 3, 4]))
         {
             throw new BadRequestException("Options must have distinct OptionOrder values 1, 2, 3, and 4.");
         }
 
-        if (request.Options.Any(o => string.IsNullOrWhiteSpace(o.OptionText)))
+        if (options.Any(o => string.IsNullOrWhiteSpace(o.OptionText)))
         {
             throw new BadRequestException("All 4 options must contain non-empty text.");
         }
 
-        var correctCount = request.Options.Count(o => o.IsCorrect);
-        if (correctCount != 1)
+        if (options.Count(o => o.IsCorrect) != 1)
         {
             throw new BadRequestException("Every MCQ must have exactly 1 correct option.");
         }
+    }
+
+    internal static Question BuildQuestionEntity(
+        int subjectId,
+        string questionText,
+        QuestionDifficulty difficulty,
+        int marks,
+        IEnumerable<UpsertQuestionOptionDto> options,
+        int createdByUserId,
+        DateTimeOffset now)
+    {
+        return new Question
+        {
+            SubjectId = subjectId,
+            QuestionText = questionText.Trim(),
+            Difficulty = difficulty,
+            Marks = marks,
+            CreatedByUserId = createdByUserId,
+            CreatedAtUtc = now,
+            Options = options
+                .OrderBy(o => o.OptionOrder)
+                .Select(o => new QuestionOption
+                {
+                    OptionText = o.OptionText.Trim(),
+                    OptionOrder = o.OptionOrder,
+                    IsCorrect = o.IsCorrect
+                })
+                .ToList()
+        };
     }
 }

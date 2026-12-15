@@ -23,3 +23,30 @@ public class ExamResultDto
     public DateTimeOffset EvaluatedAtUtc { get; set; }
     public bool ResultsPublished { get; set; }
 }
+
+public class ReviewOptionDto
+{
+    public int Id { get; set; }
+    public int OptionOrder { get; set; }
+    public string OptionText { get; set; } = string.Empty;
+    public bool IsCorrect { get; set; }
+    public bool IsSelected { get; set; }
+}
+
+public class QuestionReviewItemDto
+{
+    public int QuestionId { get; set; }
+    public int QuestionOrder { get; set; }
+    public string QuestionText { get; set; } = string.Empty;
+    public QuestionDifficulty Difficulty { get; set; }
+    public int MaxMarks { get; set; }
+    public int EarnedMarks { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public IReadOnlyList<ReviewOptionDto> Options { get; set; } = Array.Empty<ReviewOptionDto>();
+}
+
+public class ExamResultReviewDto
+{
+    public ExamResultDto Summary { get; set; } = null!;
+    public IReadOnlyList<QuestionReviewItemDto> Questions { get; set; } = Array.Empty<QuestionReviewItemDto>();
+}

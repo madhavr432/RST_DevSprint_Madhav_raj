@@ -51,6 +51,21 @@ public class ExamDetailDto : ExamSummaryDto
     public IReadOnlyList<EligibleStudentDto> AssignedStudents { get; set; } = Array.Empty<EligibleStudentDto>();
 }
 
+public class InlineExamQuestionDto
+{
+    [Required, MaxLength(2000)]
+    public string QuestionText { get; set; } = string.Empty;
+
+    [Required]
+    public QuestionDifficulty Difficulty { get; set; } = QuestionDifficulty.Medium;
+
+    [Range(1, 100)]
+    public int Marks { get; set; } = 1;
+
+    [Required]
+    public List<UpsertQuestionOptionDto> Options { get; set; } = [];
+}
+
 public class UpsertExaminationRequestDto
 {
     [Required, MaxLength(200)]
@@ -81,6 +96,7 @@ public class UpsertExaminationRequestDto
     public bool ResultsPublished { get; set; }
 
     public List<int> QuestionIds { get; set; } = [];
+    public List<InlineExamQuestionDto> NewQuestions { get; set; } = [];
     public List<int> StudentIds { get; set; } = [];
 }
 
