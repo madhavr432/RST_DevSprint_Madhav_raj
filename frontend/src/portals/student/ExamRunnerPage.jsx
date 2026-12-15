@@ -83,6 +83,10 @@ export function ExamRunnerPage() {
 
   const finalizeLocally = useCallback(async (attemptId, examId) => {
     finalizedRef.current = true;
+    setConfirmOpen(false);
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
     try {
       await attemptsApi.getSession(attemptId).catch(() => {});
       const list = await resultsApi.list(examId).catch(() => []);
@@ -271,8 +275,12 @@ export function ExamRunnerPage() {
         document.exitFullscreen().catch(() => {});
       }
     } catch (err) {
-      setError(err.message);
       setConfirmOpen(false);
+      if (err.status === 409) {
+        await finalizeLocally(session.attemptId, session.examinationId);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setSubmitting(false);
     }

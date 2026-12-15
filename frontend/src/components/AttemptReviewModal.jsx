@@ -7,7 +7,11 @@ export function AttemptReviewModal({ attemptId, onClose }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!attemptId) return;
+    if (!attemptId) {
+      setReview(null);
+      return;
+    }
+    setReview(null);
     setLoading(true);
     setError('');
     resultsApi
@@ -21,7 +25,7 @@ export function AttemptReviewModal({ attemptId, onClose }) {
 
   return (
     <div className="modal-backdrop">
-      <div className="modal" style={{ maxWidth: '760px' }}>
+      <div className="modal modal-wide">
         <div className="modal-header">
           <h2>Answer Review</h2>
           <button type="button" className="btn btn-outline btn-sm" onClick={onClose}>
@@ -32,7 +36,7 @@ export function AttemptReviewModal({ attemptId, onClose }) {
         {loading && <p>Loading question breakdown...</p>}
         {error && <div className="alert alert-error">{error}</div>}
 
-        {review && (
+        {!loading && review && (
           <>
             <div className="card" style={{ background: 'var(--surface-alt)', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>

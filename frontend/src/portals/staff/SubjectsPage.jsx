@@ -11,6 +11,7 @@ export function SubjectsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY);
+  const [saving, setSaving] = useState(false);
 
   async function load() {
     try {
@@ -41,6 +42,8 @@ export function SubjectsPage() {
 
   async function handleSave(e) {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     setModalError('');
     try {
       if (editingId) {
@@ -52,6 +55,8 @@ export function SubjectsPage() {
       await load();
     } catch (err) {
       setModalError(err.message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -154,7 +159,9 @@ export function SubjectsPage() {
                 <button type="button" className="btn btn-outline" onClick={() => setModalOpen(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary">Save Subject</button>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  {saving ? 'Saving...' : 'Save Subject'}
+                </button>
               </div>
             </form>
           </div>

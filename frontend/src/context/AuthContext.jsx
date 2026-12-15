@@ -46,6 +46,16 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    function handleUnauthorized() {
+      localStorage.removeItem(STORAGE_KEY);
+      setAuth({ token: null, user: null });
+    }
+
+    window.addEventListener('examsphere:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('examsphere:unauthorized', handleUnauthorized);
+  }, []);
+
   async function login(email, password, portal) {
     const data = await authApi.login(email, password);
     const role = data.user.role;

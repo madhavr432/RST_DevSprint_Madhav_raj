@@ -63,11 +63,11 @@ export function StudentExamsPage() {
               ex.studentExamStatus === 'Available' || ex.studentExamStatus === 'InProgress';
 
             return (
-              <div className="card" key={ex.examinationId} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+              <div className="card exam-card" key={ex.examinationId}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
                   <div>
                     <span className="badge badge-info">{ex.subjectCode}</span>
-                    <h2 style={{ margin: '0.45rem 0 0.2rem', fontSize: '1.15rem' }}>{ex.title}</h2>
+                    <h2 style={{ margin: '0.5rem 0 0.15rem', fontSize: '1.18rem' }}>{ex.title}</h2>
                   </div>
                   <span className={`badge ${STATUS_BADGE[ex.studentExamStatus] || ''}`}>
                     {ex.studentExamStatus}
@@ -78,21 +78,26 @@ export function StudentExamsPage() {
                   <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem' }}>{ex.description}</p>
                 )}
 
-                <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)', display: 'grid', gap: '0.25rem' }}>
-                  <div><strong>Opens:</strong> {formatLocalDateTime(ex.scheduledStartUtc)}</div>
-                  <div><strong>Closes:</strong> {formatLocalDateTime(ex.scheduledEndUtc)}</div>
-                  <div>
-                    <strong>Duration:</strong> {ex.durationMinutes ? `${ex.durationMinutes} min` : 'Entire window'} •{' '}
-                    <strong>Questions:</strong> {ex.questionCount} • <strong>Marks:</strong> {ex.totalMarks} (Pass: {ex.passingMarks})
+                <div className="exam-card-meta">
+                  <div className="exam-meta-row">
+                    <span><strong>Opens:</strong> {formatLocalDateTime(ex.scheduledStartUtc)}</span>
+                  </div>
+                  <div className="exam-meta-row">
+                    <span><strong>Closes:</strong> {formatLocalDateTime(ex.scheduledEndUtc)}</span>
+                  </div>
+                  <div className="exam-meta-row" style={{ borderTop: '1px solid var(--border)', paddingTop: '0.35rem', marginTop: '0.1rem' }}>
+                    <span><strong>Duration:</strong> {ex.durationMinutes ? `${ex.durationMinutes} min` : 'Entire window'}</span>
+                    <span><strong>Questions:</strong> {ex.questionCount}</span>
+                    <span><strong>Marks:</strong> {ex.totalMarks} (Pass {ex.passingMarks})</span>
                   </div>
                   {ex.studentExamStatus === 'InProgress' && ex.remainingSeconds !== null && (
-                    <div style={{ color: 'var(--warning)', fontWeight: 600 }}>
+                    <div style={{ color: 'var(--warning)', fontWeight: 700, marginTop: '0.15rem' }}>
                       <Clock size={14} style={{ verticalAlign: 'middle' }} /> Remaining: {formatCountdown(ex.remainingSeconds)}
                     </div>
                   )}
                 </div>
 
-                <div className="row-actions" style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
+                <div className="row-actions" style={{ paddingTop: '0.15rem' }}>
                   {canStartOrResume ? (
                     <button
                       type="button"

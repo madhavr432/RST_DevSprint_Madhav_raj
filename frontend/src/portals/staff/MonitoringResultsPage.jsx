@@ -18,16 +18,20 @@ export function MonitoringResultsPage() {
       .list()
       .then((list) => {
         setExams(list);
-        const paramId = searchParams.get('examId');
-        if (paramId && list.some((e) => String(e.id) === paramId)) {
-          setSelectedExamId(paramId);
-        } else if (list.length > 0 && !selectedExamId) {
-          const withAttempts = list.find((e) => e.attemptCount > 0) || list[0];
-          setSelectedExamId(String(withAttempts.id));
-        }
       })
       .catch((err) => setError(err.message));
   }, []);
+
+  useEffect(() => {
+    if (exams.length === 0) return;
+    const paramId = searchParams.get('examId');
+    if (paramId && exams.some((e) => String(e.id) === paramId)) {
+      setSelectedExamId(paramId);
+    } else if (!selectedExamId) {
+      const withAttempts = exams.find((e) => e.attemptCount > 0) || exams[0];
+      setSelectedExamId(String(withAttempts.id));
+    }
+  }, [exams, searchParams, selectedExamId]);
 
   useEffect(() => {
     if (!selectedExamId) return;
@@ -100,16 +104,16 @@ export function MonitoringResultsPage() {
                       <strong>{r.studentName}</strong>
                       <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{r.studentEmail}</div>
                     </td>
-                    <td>{r.obtainedMarks} / {r.totalMarks} (Pass: {r.passingMarks})</td>
-                    <td>{r.percentage}%</td>
-                    <td>
+                    <td className="nowrap">{r.obtainedMarks} / {r.totalMarks} (Pass: {r.passingMarks})</td>
+                    <td className="nowrap" style={{ fontWeight: 700 }}>{r.percentage}%</td>
+                    <td className="nowrap">
                       <span className={`badge ${r.isPassed ? 'badge-success' : 'badge-danger'}`}>
                         {r.isPassed ? 'Passed' : 'Failed'}
                       </span>
                     </td>
-                    <td><span className="badge badge-info">{r.attemptStatus}</span></td>
-                    <td>{formatLocalDateTime(r.submittedAtUtc)}</td>
-                    <td>
+                    <td className="nowrap"><span className="badge badge-info">{r.attemptStatus}</span></td>
+                    <td className="nowrap">{formatLocalDateTime(r.submittedAtUtc)}</td>
+                    <td className="nowrap">
                       <button
                         type="button"
                         className="btn btn-outline btn-sm"

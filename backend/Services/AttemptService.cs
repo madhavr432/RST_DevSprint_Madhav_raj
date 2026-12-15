@@ -77,7 +77,7 @@ public class AttemptService(
             {
                 status = "Upcoming";
             }
-            else if (now <= exam.ScheduledEndUtc)
+            else if (now < exam.ScheduledEndUtc)
             {
                 status = "Available";
             }

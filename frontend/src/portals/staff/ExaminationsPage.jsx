@@ -33,6 +33,7 @@ export function ExaminationsPage() {
   const [publishInfoOpen, setPublishInfoOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   async function loadAll() {
     try {
@@ -171,6 +172,8 @@ export function ExaminationsPage() {
 
   async function handleSave(e) {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     setModalError('');
     try {
       const payload = {
@@ -203,6 +206,8 @@ export function ExaminationsPage() {
       await loadAll();
     } catch (err) {
       setModalError(err.message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -271,11 +276,11 @@ export function ExaminationsPage() {
                 <tr key={ex.id}>
                   <td><strong>{ex.title}</strong></td>
                   <td><span className="badge badge-info">{ex.subjectCode}</span></td>
-                  <td style={{ fontSize: '0.84rem' }}>
+                  <td className="nowrap" style={{ fontSize: '0.84rem' }}>
                     <div>Start: {formatLocalDateTime(ex.scheduledStartUtc)}</div>
                     <div>End: {formatLocalDateTime(ex.scheduledEndUtc)}</div>
                   </td>
-                  <td style={{ fontSize: '0.86rem' }}>
+                  <td className="nowrap" style={{ fontSize: '0.86rem' }}>
                     <div>{ex.durationMinutes ? `${ex.durationMinutes} min` : 'Full window'}</div>
                     <div>Pass {ex.passingMarks} / {ex.totalMarks}</div>
                   </td>
@@ -330,7 +335,7 @@ export function ExaminationsPage() {
 
       {modalOpen && form && (
         <div className="modal-backdrop">
-          <div className="modal">
+          <div className="modal modal-wide">
             <div className="modal-header">
               <h2>{editingId ? 'Edit Examination' : 'Create Examination'}</h2>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => setModalOpen(false)}>
@@ -428,18 +433,9 @@ export function ExaminationsPage() {
                 </div>
 
                 {form.newQuestions.map((nq, qIndex) => (
-                  <div
-                    key={nq.localKey}
-                    style={{
-                      border: '1px solid var(--border)',
-                      borderRadius: '8px',
-                      padding: '0.85rem',
-                      marginBottom: '0.75rem',
-                      background: 'var(--surface-alt)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                      <strong>New Question #{qIndex + 1}</strong>
+                  <div key={nq.localKey} className="question-builder-card">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+                      <span className="badge badge-primary">New Question #{qIndex + 1}</span>
                       <button
                         type="button"
                         className="btn btn-danger btn-sm"
@@ -487,26 +483,25 @@ export function ExaminationsPage() {
 
                     <div className="field" style={{ marginBottom: 0 }}>
                       <label>Options (select the 1 correct answer)</label>
-                      {nq.options.map((opt) => (
-                        <div
-                          key={opt.optionOrder}
-                          style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '0.45rem' }}
-                        >
-                          <input
-                            type="radio"
-                            name={`inline-correct-${nq.localKey}`}
-                            checked={opt.isCorrect}
-                            onChange={() => setInlineCorrectOption(qIndex, opt.optionOrder)}
-                            style={{ width: 'auto' }}
-                          />
-                          <input
-                            required
-                            placeholder={`Option ${opt.optionOrder}`}
-                            value={opt.optionText}
-                            onChange={(e) => updateInlineOptionText(qIndex, opt.optionOrder, e.target.value)}
-                          />
-                        </div>
-                      ))}
+                      <div className="options-grid">
+                        {nq.options.map((opt) => (
+                          <div key={opt.optionOrder} className="option-input-row">
+                            <input
+                              type="radio"
+                              name={`inline-correct-${nq.localKey}`}
+                              checked={opt.isCorrect}
+                              onChange={() => setInlineCorrectOption(qIndex, opt.optionOrder)}
+                              style={{ width: 'auto', flexShrink: 0 }}
+                            />
+                            <input
+                              required
+                              placeholder={`Option ${opt.optionOrder}`}
+                              value={opt.optionText}
+                              onChange={(e) => updateInlineOptionText(qIndex, opt.optionOrder, e.target.value)}
+                            />
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -599,7 +594,9 @@ export function ExaminationsPage() {
                 <button type="button" className="btn btn-outline" onClick={() => setModalOpen(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary">Save Examination</button>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  {saving ? 'Saving...' : 'Save Examination'}
+                </button>
               </div>
             </form>
           </div>

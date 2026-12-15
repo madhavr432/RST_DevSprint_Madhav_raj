@@ -110,8 +110,14 @@ public class QuestionService(AppDbContext db) : IQuestionService
             throw new ForbiddenException("You can only modify questions that you created.");
         }
 
+        if (await db.ExamQuestions.AnyAsync(eq => eq.QuestionId == id && eq.Examination.ExamAttempts.Any(), ct))
+        {
+            throw new ConflictException("Cannot modify a question that is already used in an examination with student attempts.");
+        }
+
         await ValidateRequestAsync(request, ct);
 
+        var oldMarks = question.Marks;
         question.SubjectId = request.SubjectId;
         question.QuestionText = request.QuestionText.Trim();
         question.Difficulty = request.Difficulty;
@@ -134,6 +140,27 @@ public class QuestionService(AppDbContext db) : IQuestionService
                     OptionText = optDto.OptionText.Trim(),
                     IsCorrect = optDto.IsCorrect
                 });
+            }
+        }
+
+        // Keep unattempted examination snapshots and TotalMarks consistent when question marks change.
+        if (oldMarks != request.Marks)
+        {
+            var linkedExamQuestions = await db.ExamQuestions
+                .Include(eq => eq.Examination)
+                .Where(eq => eq.QuestionId == id)
+                .ToListAsync(ct);
+
+            foreach (var eq in linkedExamQuestions)
+            {
+                var updatedTotal = eq.Examination.TotalMarks - eq.Marks + request.Marks;
+                if (eq.Examination.PassingMarks > updatedTotal)
+                {
+                    throw new ConflictException(
+                        $"Cannot reduce marks for this question because examination '{eq.Examination.Title}' has passing marks ({eq.Examination.PassingMarks}) exceeding the new total ({updatedTotal}).");
+                }
+                eq.Marks = request.Marks;
+                eq.Examination.TotalMarks = updatedTotal;
             }
         }
 

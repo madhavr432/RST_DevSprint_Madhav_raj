@@ -19,7 +19,9 @@ export function StaffLayout() {
     <div className="staff-shell">
       <aside className="staff-sidebar">
         <div className="brand-row">
-          <ShieldCheck size={22} color="#818cf8" />
+          <span className="brand-badge">
+            <ShieldCheck size={19} />
+          </span>
           <span>ExamSphere Staff</span>
         </div>
 
@@ -52,11 +54,21 @@ export function StaffLayout() {
         </nav>
 
         <div className="sidebar-footer">
-          <div>
-            <strong>{user?.fullName}</strong>
-            <div style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{user?.role}</div>
+          <div className="sidebar-user-card">
+            <span className="sidebar-avatar">
+              {(user?.fullName || 'S')
+                .split(' ')
+                .map((p) => p[0])
+                .join('')
+                .slice(0, 2)
+                .toUpperCase()}
+            </span>
+            <div>
+              <div style={{ fontWeight: 700, color: '#f8fafc' }}>{user?.fullName}</div>
+              <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{user?.role}</div>
+            </div>
           </div>
-          <button type="button" className="btn btn-outline btn-sm" onClick={logout}>
+          <button type="button" className="btn btn-sm btn-sidebar-logout" onClick={logout}>
             <LogOut size={14} /> Sign Out
           </button>
         </div>

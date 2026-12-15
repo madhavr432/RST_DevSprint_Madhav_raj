@@ -23,8 +23,8 @@ export function StudentLayout() {
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', fontSize: '0.9rem' }}>
-          <span>{user?.fullName}</span>
-          <button type="button" className="btn btn-outline btn-sm" onClick={logout}>
+          <span style={{ fontWeight: 600 }}>{user?.fullName}</span>
+          <button type="button" className="btn btn-sm btn-topbar-logout" onClick={logout}>
             <LogOut size={14} /> Sign Out
           </button>
         </div>

@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  Users,
+  ClipboardList,
+  Clock,
+  Activity,
+  CheckCircle2,
+  EyeOff,
+  Maximize2,
+  Copy,
+  AlertTriangle,
+  MousePointerClick,
+} from 'lucide-react';
 import { dashboardApi } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { formatLocalDateTime } from '../../utils/dateTime';
@@ -39,30 +51,50 @@ export function StaffDashboardPage() {
       </div>
 
       <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-label">{isAdmin ? 'Total Students' : 'Assigned Students'}</div>
+        <div className="stat-card stat-card-accent-indigo">
+          <div className="stat-card-head">
+            <div className="stat-label">{isAdmin ? 'Total Students' : 'Assigned Students'}</div>
+            <span className="stat-icon"><Users size={16} /></span>
+          </div>
           <div className="stat-value">{summary.totalStudents}</div>
         </div>
         {isAdmin && (
-          <div className="stat-card">
-            <div className="stat-label">Total Examiners</div>
+          <div className="stat-card stat-card-accent-indigo">
+            <div className="stat-card-head">
+              <div className="stat-label">Total Examiners</div>
+              <span className="stat-icon"><Users size={16} /></span>
+            </div>
             <div className="stat-value">{summary.totalExaminers}</div>
           </div>
         )}
-        <div className="stat-card">
-          <div className="stat-label">Total Exams</div>
+        <div className="stat-card stat-card-accent-sky">
+          <div className="stat-card-head">
+            <div className="stat-label">Total Exams</div>
+            <span className="stat-icon"><ClipboardList size={16} /></span>
+          </div>
           <div className="stat-value">{summary.totalExaminations}</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-label">Upcoming</div>
+        <div className="stat-card stat-card-accent-warning">
+          <div className="stat-card-head">
+            <div className="stat-label">Upcoming</div>
+            <span className="stat-icon"><Clock size={16} /></span>
+          </div>
           <div className="stat-value">{summary.upcomingExaminations}</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-label">Active Now</div>
+        <div className="stat-card stat-card-accent-success">
+          <div className="stat-card-head">
+            <div className="stat-label">Active Now</div>
+            <span className="stat-icon" style={{ color: 'var(--success)', background: 'var(--success-soft)' }}>
+              <Activity size={16} />
+            </span>
+          </div>
           <div className="stat-value" style={{ color: 'var(--success)' }}>{summary.activeExaminations}</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-label">Completed</div>
+        <div className="stat-card stat-card-accent-indigo">
+          <div className="stat-card-head">
+            <div className="stat-label">Completed</div>
+            <span className="stat-icon"><CheckCircle2 size={16} /></span>
+          </div>
           <div className="stat-value">{summary.completedExaminations}</div>
         </div>
       </div>
@@ -71,23 +103,38 @@ export function StaffDashboardPage() {
         <h2 style={{ marginTop: 0 }}>Browser Activity Signals Summary</h2>
         <div className="stats-grid">
           <div className="stat-card">
-            <div className="stat-label">Tab Switches</div>
+            <div className="stat-card-head">
+              <div className="stat-label">Tab Switches</div>
+              <span className="stat-icon"><EyeOff size={15} /></span>
+            </div>
             <div className="stat-value">{ac.tabSwitch}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Fullscreen Exits</div>
+            <div className="stat-card-head">
+              <div className="stat-label">Fullscreen Exits</div>
+              <span className="stat-icon"><Maximize2 size={15} /></span>
+            </div>
             <div className="stat-value">{ac.fullscreenExit}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Copy / Paste</div>
+            <div className="stat-card-head">
+              <div className="stat-label">Copy / Paste</div>
+              <span className="stat-icon"><Copy size={15} /></span>
+            </div>
             <div className="stat-value">{ac.copyAttempt + ac.pasteAttempt}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Focus Losses</div>
+            <div className="stat-card-head">
+              <div className="stat-label">Focus Losses</div>
+              <span className="stat-icon"><AlertTriangle size={15} /></span>
+            </div>
             <div className="stat-value">{ac.focusLoss}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Context Menu</div>
+            <div className="stat-card-head">
+              <div className="stat-label">Context Menu</div>
+              <span className="stat-icon"><MousePointerClick size={15} /></span>
+            </div>
             <div className="stat-value">{ac.contextMenuAttempt}</div>
           </div>
         </div>
@@ -132,8 +179,8 @@ export function StaffDashboardPage() {
                         {sa.totalEvents}
                       </span>
                     </td>
-                    <td style={{ fontSize: '0.84rem' }}>{formatLocalDateTime(sa.lastEventAtUtc)}</td>
-                    <td>
+                    <td className="nowrap" style={{ fontSize: '0.84rem' }}>{formatLocalDateTime(sa.lastEventAtUtc)}</td>
+                    <td className="nowrap">
                       <Link to={`/staff/monitoring?examId=${sa.examinationId}`} className="btn btn-outline btn-sm">
                         View Logs
                       </Link>
@@ -188,11 +235,13 @@ export function StaffDashboardPage() {
                     <td>{row.assignedCount}</td>
                     <td>{row.attemptedCount}</td>
                     <td>{row.finalizedCount}</td>
-                    <td>
-                      <span className="badge badge-success">{row.passedCount} Pass</span>{' '}
-                      <span className="badge badge-danger">{row.failedCount} Fail</span>
+                    <td className="nowrap">
+                      <span className="badge-row">
+                        <span className="badge badge-success">{row.passedCount} Pass</span>
+                        <span className="badge badge-danger">{row.failedCount} Fail</span>
+                      </span>
                     </td>
-                    <td>{row.averagePercentage}%</td>
+                    <td className="nowrap" style={{ fontWeight: 700 }}>{row.averagePercentage}%</td>
                   </tr>
                 ))}
               </tbody>

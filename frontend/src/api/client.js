@@ -48,6 +48,11 @@ export async function apiRequest(path, { method = 'GET', body = null, token = un
   }
 
   if (!response.ok) {
+    if (response.status === 401 && authToken) {
+      localStorage.removeItem('examsphere_auth');
+      window.dispatchEvent(new CustomEvent('examsphere:unauthorized'));
+    }
+
     let message = data?.message || data?.title || `Request failed (${response.status})`;
     if (data?.errors && typeof data.errors === 'object') {
       const firstErrors = Object.values(data.errors).flat();

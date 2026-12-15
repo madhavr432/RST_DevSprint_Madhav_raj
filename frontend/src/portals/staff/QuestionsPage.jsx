@@ -27,6 +27,7 @@ export function QuestionsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(makeDefaultQuestion());
+  const [saving, setSaving] = useState(false);
 
   async function loadAll() {
     try {
@@ -86,6 +87,8 @@ export function QuestionsPage() {
 
   async function handleSave(e) {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     setModalError('');
     try {
       const payload = {
@@ -102,6 +105,8 @@ export function QuestionsPage() {
       await loadAll();
     } catch (err) {
       setModalError(err.message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -281,7 +286,9 @@ export function QuestionsPage() {
                 <button type="button" className="btn btn-outline" onClick={() => setModalOpen(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary">Save Question</button>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  {saving ? 'Saving...' : 'Save Question'}
+                </button>
               </div>
             </form>
           </div>

@@ -239,7 +239,8 @@ public class ExaminationService(AppDbContext db) : IExaminationService
         var incomingQuestionIds = request.QuestionIds.Distinct().ToList();
         var questionsChanged = !existingQuestionIds.SequenceEqual(incomingQuestionIds) || request.NewQuestions.Count > 0;
 
-        if (questionsChanged && await db.ExamAttempts.AnyAsync(a => a.ExaminationId == id, ct))
+        var hasAttempts = await db.ExamAttempts.AnyAsync(a => a.ExaminationId == id, ct);
+        if (questionsChanged && hasAttempts)
         {
             throw new ConflictException("Cannot modify examination questions after students have started attempts.");
         }
@@ -254,8 +255,11 @@ public class ExaminationService(AppDbContext db) : IExaminationService
             request.SubjectId, request.NewQuestions, currentUserId, now, ct);
 
         var orderedQuestions = existingQuestions.Concat(createdQuestions).ToList();
-        var totalMarks = orderedQuestions.Sum(q => q.Marks);
-        ValidateMarksAndPublishState(totalMarks, request.PassingMarks, orderedQuestions.Count, request.IsPublished);
+        var totalMarks = hasAttempts
+            ? exam.ExamQuestions.Sum(eq => eq.Marks)
+            : orderedQuestions.Sum(q => q.Marks);
+        var questionCount = hasAttempts ? exam.ExamQuestions.Count : orderedQuestions.Count;
+        ValidateMarksAndPublishState(totalMarks, request.PassingMarks, questionCount, request.IsPublished);
 
         exam.Title = request.Title.Trim();
         exam.Description = TrimOrNull(request.Description);
@@ -269,7 +273,7 @@ public class ExaminationService(AppDbContext db) : IExaminationService
         exam.IsPublished = request.IsPublished;
         exam.ResultsPublished = request.ResultsPublished;
 
-        if (questionsChanged)
+        if (!hasAttempts)
         {
             ReplaceExamQuestions(exam, orderedQuestions);
         }
@@ -561,7 +565,7 @@ public class ExaminationService(AppDbContext db) : IExaminationService
     public static string ComputeScheduleStatus(DateTimeOffset startUtc, DateTimeOffset endUtc, DateTimeOffset nowUtc)
     {
         if (nowUtc < startUtc) return "Upcoming";
-        if (nowUtc <= endUtc) return "Active";
+        if (nowUtc < endUtc) return "Active";
         return "Completed";
     }
 

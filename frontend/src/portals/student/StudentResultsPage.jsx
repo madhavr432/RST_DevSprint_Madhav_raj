@@ -53,16 +53,16 @@ export function StudentResultsPage() {
                   <tr key={r.id}>
                     <td><strong>{r.examinationTitle}</strong></td>
                     <td>{r.subjectName}</td>
-                    <td>{r.obtainedMarks} / {r.totalMarks} (Pass: {r.passingMarks})</td>
-                    <td>{r.percentage}%</td>
-                    <td>
+                    <td className="nowrap">{r.obtainedMarks} / {r.totalMarks} (Pass: {r.passingMarks})</td>
+                    <td className="nowrap" style={{ fontWeight: 700 }}>{r.percentage}%</td>
+                    <td className="nowrap">
                       <span className={`badge ${r.isPassed ? 'badge-success' : 'badge-danger'}`}>
                         {r.isPassed ? 'Passed' : 'Failed'}
                       </span>
                     </td>
-                    <td><span className="badge badge-info">{r.attemptStatus}</span></td>
-                    <td>{formatLocalDateTime(r.submittedAtUtc)}</td>
-                    <td>
+                    <td className="nowrap"><span className="badge badge-info">{r.attemptStatus}</span></td>
+                    <td className="nowrap">{formatLocalDateTime(r.submittedAtUtc)}</td>
+                    <td className="nowrap">
                       <button
                         type="button"
                         className="btn btn-outline btn-sm"
