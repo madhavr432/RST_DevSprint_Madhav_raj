@@ -9,8 +9,8 @@ Save your verification screenshots here so `docs/PROJECT-STATUS.md` and `README.
 - `04-results-monitoring-dashboard.png` — Monitoring report, Answer review & Dashboard API
 
 ## `ui/`
-- `01-portal-gateway.png` — Two-portal landing gateway
-- `02-staff-dashboard.png` — Staff Dashboard with Student-Wise Activity Breakdown
-- `03-staff-create-exam.png` — Create Examination modal with inline Question Builder
-- `04-student-exam-runner.png` — Applicant Exam Runner with countdown timer & monitoring alert
+- `01-portal-gateway.png` — Two-portal landing gateway (`/`)
+- `02-staff-dashboard.png` — Staff Dashboard with Copy/Paste metrics & Student-Wise Activity Breakdown
+- `03-staff-create-exam.png` — Create Examination modal with inline Question Builder & Info toggle
+- `04-student-assigned-exams.png` — Applicant Assigned Examinations dashboard
 - `05-student-answer-review.png` — Student Answer Review modal (Correct / Incorrect / Unanswered)

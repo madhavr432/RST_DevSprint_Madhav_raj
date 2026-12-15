@@ -32,6 +32,7 @@ export function ExamRunnerPage() {
 
   const serverOffsetMsRef = useRef(0);
   const lastBlurLogRef = useRef(0);
+  const lastCopyLogRef = useRef(0);
   const attemptIdRef = useRef(null);
   const finalizedRef = useRef(false);
 
@@ -157,17 +158,36 @@ export function ExamRunnerPage() {
       }
     }
 
-    function onCopyOrCut(e) {
-      e.preventDefault();
+    function handleBlockedCopy(source, clipboardData) {
+      const now = Date.now();
+      if (now - lastCopyLogRef.current < 350) return;
+      lastCopyLogRef.current = now;
+
       const scrambled = generateRandomGibberish(72);
-      if (e.clipboardData) {
-        e.clipboardData.setData('text/plain', scrambled);
+      if (clipboardData) {
+        clipboardData.setData('text/plain', scrambled);
+      } else if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(scrambled).catch(() => {});
       }
+
       recordMonitoringEvent(
         'CopyAttempt',
-        `Blocked ${e.type} attempt and replaced clipboard with random characters`,
+        `Blocked ${source} attempt and replaced clipboard with random characters`,
         'Security Alert: Copying exam content is prohibited! Clipboard was scrambled and this incident has been saved to the database.'
       );
+    }
+
+    function onCopyOrCut(e) {
+      e.preventDefault();
+      handleBlockedCopy(e.type, e.clipboardData);
+    }
+
+    function onKeyDown(e) {
+      const key = e.key?.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && (key === 'c' || key === 'x')) {
+        e.preventDefault();
+        handleBlockedCopy(`shortcut(${e.ctrlKey ? 'Ctrl' : 'Cmd'}+${key.toUpperCase()})`, null);
+      }
     }
 
     function onPaste(e) {
@@ -205,6 +225,7 @@ export function ExamRunnerPage() {
     document.addEventListener('cut', onCopyOrCut);
     document.addEventListener('paste', onPaste);
     document.addEventListener('contextmenu', onContextMenu);
+    window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
 
     return () => {
@@ -215,6 +236,7 @@ export function ExamRunnerPage() {
       document.removeEventListener('cut', onCopyOrCut);
       document.removeEventListener('paste', onPaste);
       document.removeEventListener('contextmenu', onContextMenu);
+      window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
   }, [session, submittedSummary, recordMonitoringEvent]);

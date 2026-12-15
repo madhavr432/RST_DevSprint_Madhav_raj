@@ -90,7 +90,19 @@
 
 ---
 
-## 5. Git Commit History Log
+## 5. UI Screenshots (`docs/screenshots/ui/`)
+
+| # | Screen | File |
+|---|---|---|
+| 1 | Two-Portal Gateway (`/`) | [01-portal-gateway.png](./screenshots/ui/01-portal-gateway.png) |
+| 2 | Staff Dashboard (Copy/Paste + Student-Wise Activity) | [02-staff-dashboard.png](./screenshots/ui/02-staff-dashboard.png) |
+| 3 | Create Examination Modal (Inline Questions + Info Toggle) | [03-staff-create-exam.png](./screenshots/ui/03-staff-create-exam.png) |
+| 4 | Student Assigned Examinations | [04-student-assigned-exams.png](./screenshots/ui/04-student-assigned-exams.png) |
+| 5 | Student Answer Review Modal | [05-student-answer-review.png](./screenshots/ui/05-student-answer-review.png) |
+
+---
+
+## 6. Git Commit History Log
 
 | Commit # | Phase | Commit Message | Branch |
 |---|---|---|---|

@@ -2,7 +2,8 @@
 
 **Base URL (Local):** `http://localhost:5000`  
 **Swagger / OpenAPI Explorer:** `http://localhost:5000/swagger`  
-**Postman Collection:** [postman/collections/ExamSphere.postman_collection.json](../postman/collections/ExamSphere.postman_collection.json)
+**Postman Collection (v2.1 JSON for Import/Newman):** [docs/postman/ExamSphere.postman_collection.json](./postman/ExamSphere.postman_collection.json)  
+**Postman Workspace (v3 YAML Local Mode):** `postman/collections/ExamSphere API-1/` & `postman/environments/ExamSphere Local.environment.yaml`
 
 ---
 

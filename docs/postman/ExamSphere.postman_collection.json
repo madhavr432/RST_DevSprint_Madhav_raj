@@ -1,0 +1,284 @@
+{
+  "info": {
+    "name": "ExamSphere API",
+    "_postman_id": "a7d2f9b1-1234-4cde-9999-examsphereapi",
+    "description": "Complete API test suite for ExamSphere (.NET 10 + PostgreSQL) covering all 9 endpoint groups plus negative/edge scenarios.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Health & Auth",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "pm.test('Database connected', () => pm.expect(pm.response.json().database).to.eql('Connected'));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+        },
+        {
+          "name": "Login - Administrator",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "const res = pm.response.json();", "pm.test('Role is Administrator', () => pm.expect(res.user.role).to.eql('Administrator'));", "pm.environment.set('adminToken', res.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@examsphere.local\",\n  \"password\": \"Admin@123\"\n}" }, "url": "{{baseUrl}}/api/auth/login" }
+        },
+        {
+          "name": "Login - Examiner",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "const res = pm.response.json();", "pm.test('Role is Examiner', () => pm.expect(res.user.role).to.eql('Examiner'));", "pm.environment.set('examinerToken', res.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"examiner@examsphere.local\",\n  \"password\": \"Examiner@123\"\n}" }, "url": "{{baseUrl}}/api/auth/login" }
+        },
+        {
+          "name": "Login - Student 1",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "const res = pm.response.json();", "pm.test('Role is Student', () => pm.expect(res.user.role).to.eql('Student'));", "pm.environment.set('studentToken', res.token);", "pm.environment.set('student1Id', String(res.user.id));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"student1@examsphere.local\",\n  \"password\": \"Student@123\"\n}" }, "url": "{{baseUrl}}/api/auth/login" }
+        },
+        {
+          "name": "Login - Student 2",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "const res = pm.response.json();", "pm.environment.set('student2Token', res.token);", "pm.environment.set('student2Id', String(res.user.id));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"student2@examsphere.local\",\n  \"password\": \"Student@123\"\n}" }, "url": "{{baseUrl}}/api/auth/login" }
+        },
+        {
+          "name": "[Negative] Login - Wrong Password (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 401 Unauthorized', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@examsphere.local\",\n  \"password\": \"WrongPass123\"\n}" }, "url": "{{baseUrl}}/api/auth/login" }
+        },
+        {
+          "name": "[Negative] Auth Me - Missing Token (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 401 Unauthorized', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        },
+        {
+          "name": "Auth Me - Authenticated Profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "pm.test('Email matches', () => pm.expect(pm.response.json().email).to.eql('admin@examsphere.local'));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "02 - User Management (Admin & RBAC)",
+      "item": [
+        {
+          "name": "[Negative] List Users as Student (403 Forbidden)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "List Users as Admin",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "pm.test('No passwordHash exposed', () => pm.expect(pm.response.text()).to.not.include('passwordHash'));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "Create User as Admin",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.environment.set('createdUserEmail', 'pm.user.' + Date.now() + '@examsphere.local');"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201 Created', () => pm.response.to.have.status(201));", "pm.environment.set('createdUserId', String(pm.response.json().id));"] } }
+          ],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Postman Test Student\",\n  \"email\": \"{{createdUserEmail}}\",\n  \"password\": \"Temp@1234\",\n  \"role\": \"Student\",\n  \"isActive\": true\n}" }, "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "[Negative] Create User Duplicate Email (409 Conflict)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Duplicate Email\",\n  \"email\": \"{{createdUserEmail}}\",\n  \"password\": \"Temp@1234\",\n  \"role\": \"Student\",\n  \"isActive\": true\n}" }, "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "Update User as Admin",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Postman Test Student Updated\",\n  \"email\": \"{{createdUserEmail}}\",\n  \"role\": \"Student\",\n  \"isActive\": true\n}" }, "url": "{{baseUrl}}/api/users/{{createdUserId}}" }
+        },
+        {
+          "name": "Deactivate User as Admin",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "pm.test('User deactivated', () => pm.expect(pm.response.json().isActive).to.eql(false));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"isActive\": false\n}" }, "url": "{{baseUrl}}/api/users/{{createdUserId}}/status" }
+        },
+        {
+          "name": "[Negative] Login Deactivated User (403 Forbidden)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{createdUserEmail}}\",\n  \"password\": \"Temp@1234\"\n}" }, "url": "{{baseUrl}}/api/auth/login" }
+        }
+      ]
+    },
+    {
+      "name": "03 - Subjects",
+      "item": [
+        {
+          "name": "List Subjects",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/subjects" }
+        },
+        {
+          "name": "[Negative] Create Subject as Student (403 Forbidden)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Unauthorized Subject\",\n  \"code\": \"UNAUTH1\"\n}" }, "url": "{{baseUrl}}/api/subjects" }
+        },
+        {
+          "name": "Create Subject as Examiner",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.environment.set('subjectCode', 'PM_' + Date.now());"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201 Created', () => pm.response.to.have.status(201));", "pm.environment.set('subjectId', String(pm.response.json().id));"] } }
+          ],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Distributed Systems\",\n  \"code\": \"{{subjectCode}}\",\n  \"description\": \"Created during automated Postman verification\"\n}" }, "url": "{{baseUrl}}/api/subjects" }
+        },
+        {
+          "name": "[Negative] Duplicate Subject Code (409 Conflict)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Duplicate Code\",\n  \"code\": \"{{subjectCode}}\"\n}" }, "url": "{{baseUrl}}/api/subjects" }
+        }
+      ]
+    },
+    {
+      "name": "04 - Question Bank",
+      "item": [
+        {
+          "name": "[Negative] List Questions as Student (403 Forbidden)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/questions" }
+        },
+        {
+          "name": "[Negative] Create Question with 3 Options (400 Bad Request)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"subjectId\": {{subjectId}},\n  \"questionText\": \"Invalid 3 option MCQ\",\n  \"difficulty\": \"Easy\",\n  \"marks\": 2,\n  \"options\": [\n    { \"optionOrder\": 1, \"optionText\": \"A\", \"isCorrect\": true },\n    { \"optionOrder\": 2, \"optionText\": \"B\", \"isCorrect\": false },\n    { \"optionOrder\": 3, \"optionText\": \"C\", \"isCorrect\": false }\n  ]\n}" }, "url": "{{baseUrl}}/api/questions" }
+        },
+        {
+          "name": "[Negative] Create Question with 2 Correct Answers (400 Bad Request)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"subjectId\": {{subjectId}},\n  \"questionText\": \"Invalid 2 correct answers MCQ\",\n  \"difficulty\": \"Easy\",\n  \"marks\": 2,\n  \"options\": [\n    { \"optionOrder\": 1, \"optionText\": \"A\", \"isCorrect\": true },\n    { \"optionOrder\": 2, \"optionText\": \"B\", \"isCorrect\": true },\n    { \"optionOrder\": 3, \"optionText\": \"C\", \"isCorrect\": false },\n    { \"optionOrder\": 4, \"optionText\": \"D\", \"isCorrect\": false }\n  ]\n}" }, "url": "{{baseUrl}}/api/questions" }
+        },
+        {
+          "name": "Create Valid 4-Option MCQ",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201 Created', () => pm.response.to.have.status(201));", "pm.environment.set('questionId', String(pm.response.json().id));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"subjectId\": {{subjectId}},\n  \"questionText\": \"Which theorem states a distributed store cannot guarantee Consistency, Availability, and Partition tolerance simultaneously?\",\n  \"difficulty\": \"Medium\",\n  \"marks\": 3,\n  \"options\": [\n    { \"optionOrder\": 1, \"optionText\": \"CAP Theorem\", \"isCorrect\": true },\n    { \"optionOrder\": 2, \"optionText\": \"ACID Theorem\", \"isCorrect\": false },\n    { \"optionOrder\": 3, \"optionText\": \"BASE Theorem\", \"isCorrect\": false },\n    { \"optionOrder\": 4, \"optionText\": \"Paxos Theorem\", \"isCorrect\": false }\n  ]\n}" }, "url": "{{baseUrl}}/api/questions" }
+        },
+        {
+          "name": "Filter Questions by Subject & Difficulty",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "pm.test('At least 1 question found', () => pm.expect(pm.response.json().length).to.be.above(0));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/questions?subjectId={{subjectId}}&difficulty=Medium" }
+        }
+      ]
+    },
+    {
+      "name": "05 - Examinations & Scheduling",
+      "item": [
+        {
+          "name": "Get Eligible Students",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/examinations/students" }
+        },
+        {
+          "name": "[Negative] Create Exam Invalid Time Window (400 Bad Request)",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["const now = Date.now();", "pm.environment.set('startPastUtc', new Date(now - 5 * 60000).toISOString());", "pm.environment.set('endFutureUtc', new Date(now + 120 * 60000).toISOString());", "pm.environment.set('upcomingStartUtc', new Date(now + 120 * 60000).toISOString());", "pm.environment.set('upcomingEndUtc', new Date(now + 240 * 60000).toISOString());"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 400 Bad Request', () => pm.response.to.have.status(400));"] } }
+          ],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Invalid Window Exam\",\n  \"subjectId\": {{subjectId}},\n  \"passingMarks\": 0,\n  \"scheduledStartUtc\": \"{{endFutureUtc}}\",\n  \"scheduledEndUtc\": \"{{startPastUtc}}\",\n  \"questionIds\": [{{questionId}}],\n  \"studentIds\": [{{student1Id}}]\n}" }, "url": "{{baseUrl}}/api/examinations" }
+        },
+        {
+          "name": "Create Upcoming Exam (For Window Test)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201 Created', () => pm.response.to.have.status(201));", "pm.environment.set('upcomingExamId', String(pm.response.json().id));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman Upcoming Window Exam\",\n  \"subjectId\": {{subjectId}},\n  \"passingMarks\": 2,\n  \"scheduledStartUtc\": \"{{upcomingStartUtc}}\",\n  \"scheduledEndUtc\": \"{{upcomingEndUtc}}\",\n  \"durationMinutes\": 15,\n  \"isPublished\": true,\n  \"resultsPublished\": true,\n  \"questionIds\": [{{questionId}}],\n  \"studentIds\": [{{student1Id}}]\n}" }, "url": "{{baseUrl}}/api/examinations" }
+        },
+        {
+          "name": "Create Active Exam (With Inline Question)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201 Created', () => pm.response.to.have.status(201));", "const res = pm.response.json();", "pm.test('Total marks = 5 (3 + 2)', () => pm.expect(res.totalMarks).to.eql(5));", "pm.environment.set('examId', String(res.id));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman Active Exam\",\n  \"description\": \"End-to-end automated Postman test exam\",\n  \"instructions\": \"Do not switch tabs or exit fullscreen.\",\n  \"subjectId\": {{subjectId}},\n  \"passingMarks\": 2,\n  \"scheduledStartUtc\": \"{{startPastUtc}}\",\n  \"scheduledEndUtc\": \"{{endFutureUtc}}\",\n  \"durationMinutes\": 20,\n  \"isPublished\": false,\n  \"resultsPublished\": false,\n  \"questionIds\": [{{questionId}}],\n  \"newQuestions\": [\n    {\n      \"questionText\": \"Which HTTP status code indicates a resource conflict?\",\n      \"difficulty\": \"Easy\",\n      \"marks\": 2,\n      \"options\": [\n        { \"optionOrder\": 1, \"optionText\": \"404 Not Found\", \"isCorrect\": false },\n        { \"optionOrder\": 2, \"optionText\": \"409 Conflict\", \"isCorrect\": true },\n        { \"optionOrder\": 3, \"optionText\": \"401 Unauthorized\", \"isCorrect\": false },\n        { \"optionOrder\": 4, \"optionText\": \"500 Server Error\", \"isCorrect\": false }\n      ]\n    }\n  ],\n  \"studentIds\": [{{student1Id}}]\n}" }, "url": "{{baseUrl}}/api/examinations" }
+        },
+        {
+          "name": "Publish Exam & Results",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "pm.test('Exam is published', () => pm.expect(pm.response.json().isPublished).to.eql(true));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"isPublished\": true,\n  \"resultsPublished\": true\n}" }, "url": "{{baseUrl}}/api/examinations/{{examId}}/publish" }
+        }
+      ]
+    },
+    {
+      "name": "06 - Attempts, Answers & Monitoring",
+      "item": [
+        {
+          "name": "Student Assigned Exams",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/attempts/assigned" }
+        },
+        {
+          "name": "[Negative] Start Exam Outside Scheduled Window (400 Bad Request)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "POST", "url": "{{baseUrl}}/api/attempts/start/{{upcomingExamId}}" }
+        },
+        {
+          "name": "Start Active Exam",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "pm.test('Correct answers NOT exposed to student', () => pm.expect(pm.response.text()).to.not.include('isCorrect'));", "const res = pm.response.json();", "pm.environment.set('attemptId', String(res.attemptId));", "pm.environment.set('q1Id', String(res.questions[0].questionId));", "pm.environment.set('q1OptId', String(res.questions[0].options[0].id));", "pm.environment.set('q1AltOptId', String(res.questions[0].options[1].id));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "POST", "url": "{{baseUrl}}/api/attempts/start/{{examId}}" }
+        },
+        {
+          "name": "Resume Attempt State (On Refresh)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "pm.test('Remaining seconds > 0', () => pm.expect(pm.response.json().remainingSeconds).to.be.above(0));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/attempts/{{attemptId}}" }
+        },
+        {
+          "name": "Save Answer (Initial)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"questionId\": {{q1Id}},\n  \"selectedOptionId\": {{q1AltOptId}}\n}" }, "url": "{{baseUrl}}/api/attempts/{{attemptId}}/answers" }
+        },
+        {
+          "name": "Update Saved Answer",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"questionId\": {{q1Id}},\n  \"selectedOptionId\": {{q1OptId}}\n}" }, "url": "{{baseUrl}}/api/attempts/{{attemptId}}/answers" }
+        },
+        {
+          "name": "Log Browser Activity (TabSwitch)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201 Created', () => pm.response.to.have.status(201));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"eventType\": \"TabSwitch\",\n  \"details\": \"Page Visibility API hidden\"\n}" }, "url": "{{baseUrl}}/api/attempts/{{attemptId}}/activity" }
+        },
+        {
+          "name": "Log Browser Activity (FullscreenExit)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201 Created', () => pm.response.to.have.status(201));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"eventType\": \"FullscreenExit\",\n  \"details\": \"Student pressed Esc\"\n}" }, "url": "{{baseUrl}}/api/attempts/{{attemptId}}/activity" }
+        },
+        {
+          "name": "Submit Attempt Manually",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "const res = pm.response.json();", "pm.test('Graded 3/5 and Passed', () => { pm.expect(res.result.obtainedMarks).to.eql(3); pm.expect(res.result.isPassed).to.eql(true); });"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "POST", "url": "{{baseUrl}}/api/attempts/{{attemptId}}/submit" }
+        },
+        {
+          "name": "[Negative] Save Answer on Finalized Attempt (409 Conflict)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"questionId\": {{q1Id}},\n  \"selectedOptionId\": {{q1OptId}}\n}" }, "url": "{{baseUrl}}/api/attempts/{{attemptId}}/answers" }
+        },
+        {
+          "name": "[Negative] Submit Already-Finalized Attempt (409 Conflict)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "POST", "url": "{{baseUrl}}/api/attempts/{{attemptId}}/submit" }
+        }
+      ]
+    },
+    {
+      "name": "07 - Results, Monitoring & Dashboard",
+      "item": [
+        {
+          "name": "Student View Own Published Results",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "pm.test('Result returned', () => pm.expect(pm.response.json().length).to.be.above(0));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/results?examinationId={{examId}}" }
+        },
+        {
+          "name": "Student Answer Review Breakdown",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "pm.test('Includes 2 reviewed questions', () => pm.expect(pm.response.json().questions.length).to.eql(2));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/results/attempt/{{attemptId}}/review" }
+        },
+        {
+          "name": "[Negative] Student 2 Accessing Student 1 Review (403 Forbidden)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student2Token}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/results/attempt/{{attemptId}}/review" }
+        },
+        {
+          "name": "Examiner Monitoring Report for Exam",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "const rep = pm.response.json();", "pm.test('Activity events recorded', () => pm.expect(rep.logs.length).to.eql(2));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/monitoring/exam/{{examId}}" }
+        },
+        {
+          "name": "Examiner Monitoring Logs by Attempt",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/monitoring/attempt/{{attemptId}}" }
+        },
+        {
+          "name": "Admin Dashboard Summary",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));", "const dash = pm.response.json();", "pm.test('Includes studentActivities', () => pm.expect(dash.studentActivities).to.be.an('array'));", "pm.test('Includes copyAttemptCount on studentActivities', () => { if (dash.studentActivities.length > 0) pm.expect(dash.studentActivities[0]).to.have.property('copyAttemptCount'); });"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/dashboard" }
+        }
+      ]
+    }
+  ]
+}

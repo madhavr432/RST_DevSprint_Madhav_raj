@@ -40,6 +40,7 @@ public class DashboardStudentActivityDto
     public string AttemptStatus { get; set; } = string.Empty;
     public int TabSwitchCount { get; set; }
     public int FullscreenExitCount { get; set; }
+    public int CopyAttemptCount { get; set; }
     public int FocusLossCount { get; set; }
     public int PasteAttemptCount { get; set; }
     public int ContextMenuAttemptCount { get; set; }

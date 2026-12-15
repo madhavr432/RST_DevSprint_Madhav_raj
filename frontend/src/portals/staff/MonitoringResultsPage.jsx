@@ -143,8 +143,9 @@ export function MonitoringResultsPage() {
                       <th>Status</th>
                       <th>Tab Switch</th>
                       <th>Fullscreen Exit</th>
+                      <th>Copy / Paste</th>
                       <th>Focus Loss</th>
-                      <th>Paste / Context</th>
+                      <th>Context Menu</th>
                       <th>Total Signals</th>
                     </tr>
                   </thead>
@@ -158,8 +159,9 @@ export function MonitoringResultsPage() {
                         <td><span className="badge badge-info">{s.attemptStatus}</span></td>
                         <td>{s.tabSwitchCount}</td>
                         <td>{s.fullscreenExitCount}</td>
+                        <td>{s.copyAttemptCount + s.pasteAttemptCount}</td>
                         <td>{s.focusLossCount}</td>
-                        <td>{s.pasteAttemptCount + s.contextMenuAttemptCount}</td>
+                        <td>{s.contextMenuAttemptCount}</td>
                         <td>
                           <span className={`badge ${s.totalEvents > 0 ? 'badge-warning' : 'badge-success'}`}>
                             {s.totalEvents}

@@ -79,12 +79,16 @@ export function StaffDashboardPage() {
             <div className="stat-value">{ac.fullscreenExit}</div>
           </div>
           <div className="stat-card">
+            <div className="stat-label">Copy / Paste</div>
+            <div className="stat-value">{ac.copyAttempt + ac.pasteAttempt}</div>
+          </div>
+          <div className="stat-card">
             <div className="stat-label">Focus Losses</div>
             <div className="stat-value">{ac.focusLoss}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Paste / Context</div>
-            <div className="stat-value">{ac.pasteAttempt + ac.contextMenuAttempt}</div>
+            <div className="stat-label">Context Menu</div>
+            <div className="stat-value">{ac.contextMenuAttempt}</div>
           </div>
         </div>
 
@@ -101,8 +105,9 @@ export function StaffDashboardPage() {
                   <th>Status</th>
                   <th>Tab Switches</th>
                   <th>Fullscreen Exits</th>
+                  <th>Copy / Paste</th>
                   <th>Focus Losses</th>
-                  <th>Paste / Context</th>
+                  <th>Context Menu</th>
                   <th>Total Signals</th>
                   <th>Last Event</th>
                   <th>Timeline</th>
@@ -119,8 +124,9 @@ export function StaffDashboardPage() {
                     <td><span className="badge badge-info">{sa.attemptStatus}</span></td>
                     <td>{sa.tabSwitchCount}</td>
                     <td>{sa.fullscreenExitCount}</td>
+                    <td>{sa.copyAttemptCount + sa.pasteAttemptCount}</td>
                     <td>{sa.focusLossCount}</td>
-                    <td>{sa.pasteAttemptCount + sa.contextMenuAttemptCount}</td>
+                    <td>{sa.contextMenuAttemptCount}</td>
                     <td>
                       <span className={`badge ${sa.totalEvents > 0 ? 'badge-warning' : 'badge-success'}`}>
                         {sa.totalEvents}

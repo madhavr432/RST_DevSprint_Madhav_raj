@@ -151,6 +151,7 @@ public class DashboardService(AppDbContext db) : IDashboardService
                     AttemptStatus = a.Status.ToString(),
                     TabSwitchCount = counts.TabSwitch,
                     FullscreenExitCount = counts.FullscreenExit,
+                    CopyAttemptCount = counts.CopyAttempt,
                     FocusLossCount = counts.FocusLoss,
                     PasteAttemptCount = counts.PasteAttempt,
                     ContextMenuAttemptCount = counts.ContextMenuAttempt,

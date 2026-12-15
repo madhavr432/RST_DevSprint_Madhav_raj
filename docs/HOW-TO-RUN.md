@@ -79,16 +79,16 @@ dotnet run
 ## 5. Running the Postman API Test Suite
 
 ### Option A: Postman Desktop
-1. Open Postman and import `postman/collections/ExamSphere.postman_collection.json` (or use Postman Local Mode directly in `c:\rist`) and `postman/environments/ExamSphere_Local.postman_environment.json`.
+1. Open Postman in Local Mode inside `c:\rist` (uses `postman/collections/ExamSphere API-1/` and `postman/environments/ExamSphere Local.environment.yaml`), **or** import the v2.1 JSON exports [docs/postman/ExamSphere.postman_collection.json](./postman/ExamSphere.postman_collection.json) and [docs/postman/ExamSphere_Local.postman_environment.json](./postman/ExamSphere_Local.postman_environment.json).
 2. Select **`ExamSphere Local`** in the top-right environment dropdown.
 3. Run requests in order (`01` → `07`) or use **Collection Runner** on `ExamSphere API`.
 
 ### Option B: Newman CLI (Automated Run)
 With the backend running on `http://localhost:5000`:
 ```powershell
-npx --yes newman run "postman/collections/ExamSphere.postman_collection.json" -e "postman/environments/ExamSphere_Local.postman_environment.json"
+npx --yes newman run "docs/postman/ExamSphere.postman_collection.json" -e "docs/postman/ExamSphere_Local.postman_environment.json"
 ```
-Expected result: **46 requests, 63 assertions passed, 0 failed**.
+Expected result: **46 requests, 64 assertions passed, 0 failed**.
 
 ---
 
