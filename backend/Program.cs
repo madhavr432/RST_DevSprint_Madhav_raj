@@ -3,28 +3,48 @@ using System.Text.Json.Serialization;
 using ExamSphere.Api.Data;
 using ExamSphere.Api.Middleware;
 using ExamSphere.Api.Models;
+using ExamSphere.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
+LoadDotEnv(Path.Combine(Directory.GetCurrentDirectory(), ".env"));
+
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING")
+var connectionString = GetNonEmptyEnv("DATABASE_CONNECTION_STRING")
+    ?? builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Database connection string is not configured.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+var jwtSettings = new JwtSettings
+{
+    Secret = GetNonEmptyEnv("JWT_SECRET")
+        ?? builder.Configuration["Jwt:Secret"]
+        ?? throw new InvalidOperationException("JWT Secret is not configured."),
+    Issuer = GetNonEmptyEnv("JWT_ISSUER")
+        ?? builder.Configuration["Jwt:Issuer"]
+        ?? "ExamSphere.Api",
+    Audience = GetNonEmptyEnv("JWT_AUDIENCE")
+        ?? builder.Configuration["Jwt:Audience"]
+        ?? "ExamSphere.Client",
+    ExpiryMinutes = int.TryParse(builder.Configuration["Jwt:ExpiryMinutes"], out var mins) ? mins : 180
+};
 
-var jwtSecret = builder.Configuration["Jwt:Secret"]
-    ?? Environment.GetEnvironmentVariable("JWT_SECRET")
-    ?? throw new InvalidOperationException("JWT Secret is not configured.");
-var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "ExamSphere.Api";
-var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "ExamSphere.Client";
+if (jwtSettings.Secret.Length < 32)
+{
+    throw new InvalidOperationException("JWT Secret must be at least 32 characters long.");
+}
+
+builder.Services.AddSingleton(jwtSettings);
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -36,17 +56,20 @@ builder.Services
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtIssuer,
-            ValidAudience = jwtAudience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+            ValidIssuer = jwtSettings.Issuer,
+            ValidAudience = jwtSettings.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Secret)),
             ClockSkew = TimeSpan.FromSeconds(10)
         };
     });
 
 builder.Services.AddAuthorization();
 
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-    ?? ["http://localhost:5173", "http://localhost:5174"];
+var corsEnv = GetNonEmptyEnv("CORS_ORIGINS");
+var allowedOrigins = !string.IsNullOrWhiteSpace(corsEnv)
+    ? corsEnv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    : builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+      ?? ["http://localhost:5173", "http://localhost:5174"];
 
 builder.Services.AddCors(options =>
 {
@@ -118,3 +141,40 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+static string? GetNonEmptyEnv(string name)
+{
+    var val = Environment.GetEnvironmentVariable(name);
+    return string.IsNullOrWhiteSpace(val) ? null : val;
+}
+
+static void LoadDotEnv(string path)
+{
+    if (!File.Exists(path))
+    {
+        return;
+    }
+
+    foreach (var rawLine in File.ReadAllLines(path))
+    {
+        var line = rawLine.Trim();
+        if (string.IsNullOrEmpty(line) || line.StartsWith('#'))
+        {
+            continue;
+        }
+
+        var separatorIndex = line.IndexOf('=');
+        if (separatorIndex <= 0)
+        {
+            continue;
+        }
+
+        var key = line[..separatorIndex].Trim();
+        var value = line[(separatorIndex + 1)..].Trim().Trim('"').Trim('\'');
+
+        if (!string.IsNullOrEmpty(key) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
+        {
+            Environment.SetEnvironmentVariable(key, value);
+        }
+    }
+}

@@ -3,7 +3,7 @@
 > **Living Document:** Updated after every development phase so you always have an exact record of the tech stack, completed work, remaining work, and Postman API testing evidence (with screenshots).
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 1 Complete → Next: **Phase 2 (JWT Auth & User Management)**
+**Current Phase:** Phase 2 Complete → Next: **Phase 3 (Subjects & Question Bank APIs)**
 
 ---
 
@@ -15,8 +15,8 @@
 | **Backend Framework** | ASP.NET Core Web API (.NET 10) | Configured (`backend/ExamSphere.Api.csproj`) | Controllers, Middleware, EF Core, Swagger wired on port 5000 |
 | **ORM** | Entity Framework Core + Npgsql (`10.0.0`) | Configured & Migrated | `InitialCreate` migration applied to PostgreSQL |
 | **Database** | PostgreSQL 18 (`postgresql-x64-18`) | Running & Seeded | `examsphere` DB created with all 11 tables + seed data |
-| **Authentication** | JWT Bearer + `PasswordHasher<User>` | Wired in `Program.cs` (Endpoints in Phase 2) | Role claims: `Administrator`, `Examiner`, `Student` |
-| **API Docs** | Swagger / OpenAPI (`Swashbuckle.AspNetCore 10.1.0`) | Configured | Bearer scheme configured; endpoints added in Phases 2–5 |
+| **Authentication** | JWT Bearer + `PasswordHasher<User>` | Implemented & Verified | `AuthController`, `UsersController`, `JwtTokenService`, role claims (`Administrator`, `Examiner`, `Student`) |
+| **API Docs** | Swagger / OpenAPI (`Swashbuckle.AspNetCore 10.1.0`) | Configured & Active | Includes Auth & Users endpoints with Bearer auth |
 | **Frontend** | React + Vite (Node `v26.13.1`, npm `11.20.0`) | Pending (Phase 6) | Two separate portals: Staff Portal (`/staff/*`) & Applicant Portal (`/student/*`) |
 | **API Testing** | Postman | Workspace initialized | Collection + screenshots to be added in Phase 7 |
 | **Version Control** | Git (`2.55.0`) + GitHub | Pending (Phase 0) | Public repo `RST_DevSprint_<YourName>`, collaborator `ricrbhopal` |
@@ -26,8 +26,8 @@
 ## 2. Work Done vs. Work Remaining
 
 ### Summary Progress
-- **Completed:** Planning & Documentation Foundation, Phase 0 (Git/Env/PostgreSQL DB), Phase 1 (Backend Skeleton, 11 EF Core Models, `AppDbContext`, `ExceptionHandlingMiddleware`, `InitialCreate` Migration, `DbSeeder`, `/api/health`)
-- **Remaining:** Phases 2 through 8 (plus optional Phase 9 Webcam Proctoring)
+- **Completed:** Planning & Docs, Phase 0 (Git/Env/PostgreSQL DB), Phase 1 (Backend Skeleton, 11 EF Core Models, Migrations, `DbSeeder`, `/api/health`), Phase 2 (JWT Auth, `.env` loading, `AuthController`, `UsersController` with RBAC)
+- **Remaining:** Phases 3 through 8 (plus optional Phase 9 Webcam Proctoring)
 
 ### Phase Tracker
 
@@ -36,8 +36,8 @@
 | **Planning** | Problem Analysis, PRD & Full Plan | **Done** | Read problem PDF, finalized 2-portal + anti-copy design, created `PRD.md`, `IMPLEMENTATION-PLAN.md`, `PROJECT-STATUS.md` | — |
 | **Phase 0** | Git, `.gitignore`, PostgreSQL DB & Env Templates | **Done** | Verified Git remote, updated `.gitignore`, created `.env.example` templates, created `examsphere` DB | — |
 | **Phase 1** | Backend Skeleton & EF Core Schema | **Done** | Created .NET 10 Web API, 11 entities, `AppDbContext`, `ExceptionHandlingMiddleware`, `InitialCreate` migration, `DbSeeder`, `/api/health` | — |
-| **Phase 2** | Auth (JWT) & User Management | **Next** | — | `AuthController`, `UsersController` (Admin CRUD + activate/deactivate), `JwtTokenService` |
-| **Phase 3** | Subjects & Question Bank APIs | **Pending** | — | `SubjectsController`, `QuestionsController` (4 options, 1 correct answer, marks, difficulty, validation) |
+| **Phase 2** | Auth (JWT) & User Management | **Done** | Implemented `JwtTokenService`, `AuthService`, `UserService`, `AuthController`, `UsersController`, `.env` loader; verified 12 positive & negative auth/RBAC scenarios | — |
+| **Phase 3** | Subjects & Question Bank APIs | **Next** | — | `SubjectsController`, `QuestionsController` (4 options, 1 correct answer, marks, difficulty, validation) |
 | **Phase 4** | Exam Scheduling & Auto-Finalization | **Pending** | — | `ExaminationsController`, assignments, UTC scheduling, `AttemptAutoFinalizationBackgroundService` |
 | **Phase 5** | Attempts, Evaluation, Results & Monitoring APIs | **Pending** | — | `AttemptsController`, `EvaluationService`, `ResultsController`, `MonitoringController`, `DashboardController` |
 | **Phase 6** | React Frontend (2 Separate Portals) | **Pending** | — | Staff Portal (`/staff/*`), Applicant Portal (`/student/*`), Exam Runner, clipboard scrambler + alert + DB logging |
@@ -49,7 +49,7 @@
 
 ## 3. Feature Checklist (Aligned with PDF)
 
-- [ ] **Feature 1:** JWT Authentication & Admin User Management (Create/Update/Deactivate, hashed passwords, RBAC)
+- [x] **Feature 1:** JWT Authentication & Admin User Management (Create/Update/Deactivate, hashed passwords, RBAC)
 - [ ] **Feature 2:** Subject & MCQ Question Bank CRUD (4 options, 1 correct, marks, difficulty, answers hidden from students)
 - [ ] **Feature 3:** Exam Creation, Scheduling (UTC), Student Assignment, Publish toggle & Server-Side Auto-End
 - [ ] **Feature 4:** Student Exam Interface (Assigned list, instructions, navigation, auto-save, server countdown, refresh recovery, submit confirm)
