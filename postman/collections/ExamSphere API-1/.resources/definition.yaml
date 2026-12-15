@@ -1,0 +1,3 @@
+$kind: collection
+name: ExamSphere API
+description: Complete API test suite for ExamSphere (.NET 10 + PostgreSQL) covering all 9 endpoint groups plus negative/edge scenarios.

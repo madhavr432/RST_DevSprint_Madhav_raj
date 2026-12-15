@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{baseUrl}}/api/examinations"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "title": "Postman Upcoming Window Exam",
+      "subjectId": {{subjectId}},
+      "passingMarks": 2,
+      "scheduledStartUtc": "{{upcomingStartUtc}}",
+      "scheduledEndUtc": "{{upcomingEndUtc}}",
+      "durationMinutes": 15,
+      "isPublished": true,
+      "resultsPublished": true,
+      "questionIds": [{{questionId}}],
+      "studentIds": [{{student1Id}}]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{examinerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201 Created', () => pm.response.to.have.status(201));
+      pm.environment.set('upcomingExamId', String(pm.response.json().id));
+    language: text/javascript
+order: 3000

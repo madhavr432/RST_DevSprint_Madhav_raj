@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/attempts/{{attemptId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{studentToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      pm.test('Remaining seconds > 0', () => pm.expect(pm.response.json().remainingSeconds).to.be.above(0));
+    language: text/javascript
+order: 4000

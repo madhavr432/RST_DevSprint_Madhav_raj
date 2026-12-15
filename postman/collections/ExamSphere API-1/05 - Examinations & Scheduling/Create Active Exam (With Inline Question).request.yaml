@@ -1,0 +1,48 @@
+$kind: http-request
+url: "{{baseUrl}}/api/examinations"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "title": "Postman Active Exam",
+      "description": "End-to-end automated Postman test exam",
+      "instructions": "Do not switch tabs or exit fullscreen.",
+      "subjectId": {{subjectId}},
+      "passingMarks": 2,
+      "scheduledStartUtc": "{{startPastUtc}}",
+      "scheduledEndUtc": "{{endFutureUtc}}",
+      "durationMinutes": 20,
+      "isPublished": false,
+      "resultsPublished": false,
+      "questionIds": [{{questionId}}],
+      "newQuestions": [
+        {
+          "questionText": "Which HTTP status code indicates a resource conflict?",
+          "difficulty": "Easy",
+          "marks": 2,
+          "options": [
+            { "optionOrder": 1, "optionText": "404 Not Found", "isCorrect": false },
+            { "optionOrder": 2, "optionText": "409 Conflict", "isCorrect": true },
+            { "optionOrder": 3, "optionText": "401 Unauthorized", "isCorrect": false },
+            { "optionOrder": 4, "optionText": "500 Server Error", "isCorrect": false }
+          ]
+        }
+      ],
+      "studentIds": [{{student1Id}}]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{examinerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201 Created', () => pm.response.to.have.status(201));
+      const res = pm.response.json();
+      pm.test('Total marks = 5 (3 + 2)', () => pm.expect(res.totalMarks).to.eql(5));
+      pm.environment.set('examId', String(res.id));
+    language: text/javascript
+order: 4000

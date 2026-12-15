@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/results/attempt/{{attemptId}}/review"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{studentToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      pm.test('Includes 2 reviewed questions', () => pm.expect(pm.response.json().questions.length).to.eql(2));
+    language: text/javascript
+order: 2000

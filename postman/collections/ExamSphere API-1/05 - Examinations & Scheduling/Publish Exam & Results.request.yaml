@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/api/examinations/{{examId}}/publish"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "isPublished": true,
+      "resultsPublished": true
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{examinerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      pm.test('Exam is published', () => pm.expect(pm.response.json().isPublished).to.eql(true));
+    language: text/javascript
+order: 5000

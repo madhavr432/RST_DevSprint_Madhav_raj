@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/monitoring/attempt/{{attemptId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{examinerToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 5000

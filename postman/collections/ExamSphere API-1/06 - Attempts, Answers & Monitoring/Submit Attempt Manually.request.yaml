@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/attempts/{{attemptId}}/submit"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{studentToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      const res = pm.response.json();
+      pm.test('Graded 3/5 and Passed', () => {
+        pm.expect(res.result.obtainedMarks).to.eql(3);
+        pm.expect(res.result.isPassed).to.eql(true);
+      });
+    language: text/javascript
+order: 9000

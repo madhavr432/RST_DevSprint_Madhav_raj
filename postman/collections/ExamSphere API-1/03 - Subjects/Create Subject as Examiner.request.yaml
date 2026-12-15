@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{baseUrl}}/api/subjects"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Postman Distributed Systems",
+      "code": "{{subjectCode}}",
+      "description": "Created during automated Postman verification"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{examinerToken}}"
+scripts:
+  - type: beforeRequest
+    code: pm.environment.set('subjectCode', 'PM_' + Date.now());
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201 Created', () => pm.response.to.have.status(201));
+      pm.environment.set('subjectId', String(pm.response.json().id));
+    language: text/javascript
+order: 3000

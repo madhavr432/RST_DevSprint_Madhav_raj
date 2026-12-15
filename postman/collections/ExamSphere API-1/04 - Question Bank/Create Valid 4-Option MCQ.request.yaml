@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{baseUrl}}/api/questions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "subjectId": {{subjectId}},
+      "questionText": "Which theorem states a distributed store cannot guarantee Consistency, Availability, and Partition tolerance simultaneously?",
+      "difficulty": "Medium",
+      "marks": 3,
+      "options": [
+        { "optionOrder": 1, "optionText": "CAP Theorem", "isCorrect": true },
+        { "optionOrder": 2, "optionText": "ACID Theorem", "isCorrect": false },
+        { "optionOrder": 3, "optionText": "BASE Theorem", "isCorrect": false },
+        { "optionOrder": 4, "optionText": "Paxos Theorem", "isCorrect": false }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{examinerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201 Created', () => pm.response.to.have.status(201));
+      pm.environment.set('questionId', String(pm.response.json().id));
+    language: text/javascript
+order: 4000

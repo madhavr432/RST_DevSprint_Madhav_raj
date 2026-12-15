@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/attempts/{{attemptId}}/activity"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "eventType": "FullscreenExit",
+      "details": "Student pressed Esc"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{studentToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Status 201 Created', () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 8000

@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/api/users/{{createdUserId}}/status"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "isActive": false
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      pm.test('User deactivated', () => pm.expect(pm.response.json().isActive).to.eql(false));
+    language: text/javascript
+order: 6000

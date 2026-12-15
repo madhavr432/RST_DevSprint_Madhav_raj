@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/api/users/{{createdUserId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "fullName": "Postman Test Student Updated",
+      "email": "{{createdUserEmail}}",
+      "role": "Student",
+      "isActive": true
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 5000

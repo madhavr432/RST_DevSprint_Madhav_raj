@@ -1,0 +1,30 @@
+$kind: http-request
+name: "[Negative] Create Question with 2 Correct Answers (400 Bad Request)"
+url: "{{baseUrl}}/api/questions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "subjectId": {{subjectId}},
+      "questionText": "Invalid 2 correct answers MCQ",
+      "difficulty": "Easy",
+      "marks": 2,
+      "options": [
+        { "optionOrder": 1, "optionText": "A", "isCorrect": true },
+        { "optionOrder": 2, "optionText": "B", "isCorrect": true },
+        { "optionOrder": 3, "optionText": "C", "isCorrect": false },
+        { "optionOrder": 4, "optionText": "D", "isCorrect": false }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{examinerToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Returns 400 Bad Request', () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 3000

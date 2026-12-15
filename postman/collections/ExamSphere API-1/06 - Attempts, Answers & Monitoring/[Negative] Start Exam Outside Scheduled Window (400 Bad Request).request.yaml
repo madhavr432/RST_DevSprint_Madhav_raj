@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/attempts/start/{{upcomingExamId}}"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{studentToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Returns 400 Bad Request', () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 2000

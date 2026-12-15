@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{baseUrl}}/api/users"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "fullName": "Postman Test Student",
+      "email": "{{createdUserEmail}}",
+      "password": "Temp@1234",
+      "role": "Student",
+      "isActive": true
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: pm.environment.set('createdUserEmail', 'pm.user.' + Date.now() + '@examsphere.local');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201 Created', () => pm.response.to.have.status(201));
+      pm.environment.set('createdUserId', String(pm.response.json().id));
+    language: text/javascript
+order: 3000

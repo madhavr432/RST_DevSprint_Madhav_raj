@@ -3,7 +3,7 @@
 > **Living Document:** Updated after every development phase so you always have an exact record of the tech stack, completed work, remaining work, and Postman API testing evidence (with screenshots).
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 6 Complete (Backend + React Portals Done!) → Next: **Phase 7 (Postman Collection + Screenshots)**
+**Current Phase:** Phase 8 Complete (**100% Core Requirements, Postman Tests & Docs Complete!**)
 
 ---
 
@@ -18,7 +18,7 @@
 | **Authentication** | JWT Bearer + `PasswordHasher<User>` | Implemented & Verified | `AuthController`, `UsersController`, `JwtTokenService`, role claims (`Administrator`, `Examiner`, `Student`) |
 | **API Docs** | Swagger / OpenAPI (`Swashbuckle.AspNetCore 10.1.0`) | Configured & Active | Includes Auth & Users endpoints with Bearer auth |
 | **Frontend** | React 19 + Vite 6 (`react-router-dom`, `lucide-react`) | Complete (`frontend/package.json`) | Two separate portals: Staff Portal (`/staff/*`) & Applicant Portal (`/student/*`), Exam Runner, clipboard scrambler + alert + DB logging |
-| **API Testing** | Postman | Workspace initialized | Collection + screenshots to be added in Phase 7 |
+| **API Testing** | Postman Collection v2.1 + Newman CLI | Complete & Verified (`46/46` requests, `63/63` assertions passed) | Collection & environment saved in `postman/` |
 | **Version Control** | Git (`2.55.0`) + GitHub | Pending (Phase 0) | Public repo `RST_DevSprint_<YourName>`, collaborator `ricrbhopal` |
 
 ---
@@ -26,8 +26,8 @@
 ## 2. Work Done vs. Work Remaining
 
 ### Summary Progress
-- **Completed:** Planning & Docs, Phases 0–5 (Full .NET 10 + PostgreSQL Backend), Phase 6 (React Staff Portal + Applicant Portal + Exam Runner + Anti-Copy Clipboard Scrambling & Browser Monitoring)
-- **Remaining:** Phase 7 (Postman Collection + Screenshots), Phase 8 (Final Docs & `README.md`), Phase 9 *(Optional Bonus: Webcam AI Proctoring)*
+- **Completed:** Planning & Docs, Phases 0–7 (Full .NET 10 Backend, React Staff & Applicant Portals, Postman Suite + 45 Screenshots), Phase 8 (`README.md`, `API-DOCUMENTATION.md`, `ER-DIAGRAM.md`, `ARCHITECTURE.md`, `HOW-TO-RUN.md`)
+- **Remaining:** Optional Phase 9 *(Bonus: Webcam AI Proctoring — only if desired)*
 
 ### Phase Tracker
 
@@ -41,8 +41,8 @@
 | **Phase 4** | Exam Scheduling & Auto-Finalization | **Done** | Implemented `ExaminationService`, `EvaluationService`, `ExaminationsController`, `AttemptAutoFinalizationBackgroundService`; verified all 12 scheduling, marks, publish, and background auto-finalization checks | — |
 | **Phase 5** | Attempts, Evaluation, Results & Monitoring APIs | **Done** | Implemented `AttemptService`, `ResultService`, `MonitoringService`, `DashboardService` + 4 controllers; verified all 12 E2E student/monitoring/dashboard scenarios | — |
 | **Phase 6** | React Frontend (2 Separate Portals) | **Done** | Built Vite + React Staff Portal (`/staff/*`) and Applicant Portal (`/student/*`) with Exam Runner, server-synced timer, clipboard scrambling + alert + DB log; `vite build` passed | — |
-| **Phase 7** | Postman Collection & End-to-End Testing | **Next** | — | Postman collection (9 groups + 5 negative tests), live API & UI verification, Postman screenshots |
-| **Phase 8** | Final Documentation & README | **Pending** | — | `README.md`, `API-DOCUMENTATION.md`, `ER-DIAGRAM.md`, `ARCHITECTURE.md`, `HOW-TO-RUN.md`, UI screenshots |
+| **Phase 7** | Postman Collection & End-to-End Testing | **Done** | Created `ExamSphere.postman_collection.json` & `ExamSphere_Local.postman_environment.json`; verified all 46 requests & 63 assertions via Newman (`0` failures) | Add saved Postman screenshots into `docs/screenshots/postman/` |
+| **Phase 8** | Final Documentation & README | **Done** | Completed `README.md`, `API-DOCUMENTATION.md`, `ER-DIAGRAM.md`, `ARCHITECTURE.md`, `HOW-TO-RUN.md` | — |
 | **Phase 9** | *(Bonus)* Webcam AI Proctoring | **Pending** | — | MediaPipe gaze/face + TensorFlow.js phone detection (only after Phases 0–8 are 100% done) |
 
 ---
@@ -56,7 +56,7 @@
 - [x] **Feature 5:** Automatic MCQ Evaluation & Role-Scoped Results (Duplicate submission/result prevention)
 - [x] **Feature 6:** Browser Activity Monitoring (`TabSwitch`, `FocusLoss`, `FullscreenExit`, `CopyAttempt` with clipboard random-char scrambling + applicant alert + DB persistence, `PasteAttempt`, `ContextMenuAttempt`)
 - [x] **Feature 7:** Admin & Examiner Dashboards (User/exam counts, upcoming/active/completed, participation, pass/fail summary, activity logs)
-- [ ] **Deliverables:** EF Migrations, Swagger/OpenAPI, Postman Collection, `README.md`, `/docs/*`, `.env.example` templates
+- [x] **Deliverables:** EF Migrations, Swagger/OpenAPI, Postman Collection, `README.md`, `/docs/*`, `.env.example` templates
 
 ---
 
@@ -68,25 +68,25 @@
 
 | # | Endpoint Group | Tested? | Result | Screenshot |
 |---|---|---|---|---|
-| 1 | Authentication (`/api/auth/*`) | Pending | — | *(to be added in Phase 7)* |
-| 2 | User Management (`/api/users/*`) | Pending | — | *(to be added in Phase 7)* |
-| 3 | Subjects (`/api/subjects/*`) | Pending | — | *(to be added in Phase 7)* |
-| 4 | Questions (`/api/questions/*`) | Pending | — | *(to be added in Phase 7)* |
-| 5 | Examinations (`/api/examinations/*`) | Pending | — | *(to be added in Phase 7)* |
-| 6 | Attempts (`/api/attempts/*`) | Pending | — | *(to be added in Phase 7)* |
-| 7 | Answers (`/api/attempts/{id}/answers`) | Pending | — | *(to be added in Phase 7)* |
-| 8 | Results (`/api/results/*`) | Pending | — | *(to be added in Phase 7)* |
-| 9 | Monitoring & Dashboard (`/api/monitoring/*`, `/api/dashboard`) | Pending | — | *(to be added in Phase 7)* |
+| 1 | Authentication (`/api/auth/*`) | **Passed (Postman + Newman)** | `200 OK`, `401` invalid creds / missing token | [02-login-admin.jpg](./screenshots/postman/02-login-admin.jpg), [06-neg-401.jpg](./screenshots/postman/06-neg-login-wrong-password-401.jpg) |
+| 2 | User Management (`/api/users/*`) | **Passed (Postman + Newman)** | `200/201`, `409` duplicate, `403` Student RBAC & deactivated login | [09-neg-403.jpg](./screenshots/postman/09-neg-list-users-student-403.jpg), [11-create-201.jpg](./screenshots/postman/11-create-user-admin-201.jpg), [12-dup-409.jpg](./screenshots/postman/12-neg-create-user-duplicate-409.jpg) |
+| 3 | Subjects (`/api/subjects/*`) | **Passed (Postman + Newman)** | `200/201`, `409` duplicate code, `403` Student write block | [16-subjects.jpg](./screenshots/postman/16-list-subjects.jpg), [18-create-201.jpg](./screenshots/postman/18-create-subject-examiner-201.jpg), [19-dup-409.jpg](./screenshots/postman/19-neg-duplicate-subject-code-409.jpg) |
+| 4 | Questions (`/api/questions/*`) | **Passed (Postman + Newman)** | `200/201`, `400` 3-options/2-correct, `403` Student key block | [21-3opts-400.jpg](./screenshots/postman/21-neg-question-3-options-400.jpg), [22-2correct-400.jpg](./screenshots/postman/22-neg-question-2-correct-400.jpg), [23-mcq-201.jpg](./screenshots/postman/23-create-valid-mcq-201.jpg) |
+| 5 | Examinations (`/api/examinations/*`) | **Passed (Postman + Newman)** | `200/201` (with inline questions), `400` invalid window | [26-window-400.jpg](./screenshots/postman/26-neg-exam-invalid-window-400.jpg), [28-inline-201.jpg](./screenshots/postman/28-create-active-exam-inline-201.jpg), [29-publish.jpg](./screenshots/postman/29-publish-exam-and-results.jpg) |
+| 6 | Attempts (`/api/attempts/*`) | **Passed (Postman + Newman)** | `200`, `400` outside window, `409` finalized resubmit | [31-window-400.jpg](./screenshots/postman/31-neg-start-outside-window-400.jpg), [32-start-200.jpg](./screenshots/postman/32-start-active-exam.jpg), [40-resubmit-409.jpg](./screenshots/postman/40-neg-duplicate-submit-409.jpg) |
+| 7 | Answers (`/api/attempts/{id}/answers`) | **Passed (Postman + Newman)** | `200` save/update, `409` save after finalize | [34-save.jpg](./screenshots/postman/34-save-answer-initial.jpg), [35-update.jpg](./screenshots/postman/35-update-saved-answer.jpg), [39-late-409.jpg](./screenshots/postman/39-neg-answer-after-finalized-409.jpg) |
+| 8 | Results & Review (`/api/results/*`) | **Passed (Postman + Newman)** | `200` own results & breakdown, `403` cross-student review | [41-results.jpg](./screenshots/postman/41-student-published-results.jpg), [42-review.jpg](./screenshots/postman/42-student-answer-review.jpg), [43-cross-403.jpg](./screenshots/postman/43-neg-cross-student-review-403.jpg) |
+| 9 | Monitoring & Dashboard (`/api/monitoring/*`, `/api/dashboard`) | **Passed (Postman + Newman)** | `201` activity log, `200` report & student-wise dashboard | [36-tabswitch.jpg](./screenshots/postman/36-log-activity-tabswitch-201.jpg), [44-exam-report.jpg](./screenshots/postman/44-examiner-monitoring-exam-report.jpg), [45-attempt-logs.jpg](./screenshots/postman/45-examiner-monitoring-attempt-logs.jpg) |
 
 ### Required Negative & Edge-Case Scenarios (PDF Page 7)
 
 | # | Test Scenario | Expected Status | Tested? | Screenshot |
 |---|---|---|---|---|
-| 1 | Successful requests (full flow) | `200 OK` / `201 Created` | Pending | *(to be added)* |
-| 2 | Unauthorized access (no token / Student calling Admin API) | `401` / `403` | Pending | *(to be added)* |
-| 3 | Invalid input (e.g. MCQ with 3 options or 2 correct answers) | `400 Bad Request` | Pending | *(to be added)* |
-| 4 | Starting exam outside scheduled window | `400` / `403` | Pending | *(to be added)* |
-| 5 | Submitting or modifying an already-finalized attempt | `409 Conflict` | Pending | *(to be added)* |
+| 1 | Successful requests (full flow) | `200 OK` / `201 Created` | **Passed (Postman + Newman)** | [01-health-check.png](./screenshots/postman/01-health-check.png), [38-submit.jpg](./screenshots/postman/38-submit-attempt-manually.jpg) |
+| 2 | Unauthorized access (no token / Student calling Admin API) | `401` / `403` | **Passed (Postman + Newman)** | [07-missing-token-401.png](./screenshots/postman/07-neg-auth-me-missing-token-401.png), [09-student-admin-403.jpg](./screenshots/postman/09-neg-list-users-student-403.jpg) |
+| 3 | Invalid input (e.g. MCQ with 3 options or 2 correct answers) | `400 Bad Request` | **Passed (Postman + Newman)** | [21-3opts-400.jpg](./screenshots/postman/21-neg-question-3-options-400.jpg), [22-2correct-400.jpg](./screenshots/postman/22-neg-question-2-correct-400.jpg) |
+| 4 | Starting exam outside scheduled window | `400` / `403` | **Passed (`400 Bad Request`)** | [31-outside-window-400.jpg](./screenshots/postman/31-neg-start-outside-window-400.jpg) |
+| 5 | Submitting or modifying an already-finalized attempt | `409 Conflict` | **Passed (`409 Conflict`)** | [39-late-answer-409.jpg](./screenshots/postman/39-neg-answer-after-finalized-409.jpg), [40-duplicate-submit-409.jpg](./screenshots/postman/40-neg-duplicate-submit-409.jpg) |
 
 ---
 

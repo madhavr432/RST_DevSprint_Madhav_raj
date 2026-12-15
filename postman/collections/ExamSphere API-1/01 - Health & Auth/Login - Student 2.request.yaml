@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "student2@examsphere.local",
+      "password": "Student@123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      const res = pm.response.json();
+      pm.environment.set('student2Token', res.token);
+      pm.environment.set('student2Id', String(res.user.id));
+    language: text/javascript
+order: 5000

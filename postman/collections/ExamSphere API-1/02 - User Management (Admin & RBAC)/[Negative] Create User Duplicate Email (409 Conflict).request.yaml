@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/api/users"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "fullName": "Duplicate Email",
+      "email": "{{createdUserEmail}}",
+      "password": "Temp@1234",
+      "role": "Student",
+      "isActive": true
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Returns 409 Conflict', () => pm.response.to.have.status(409));
+    language: text/javascript
+order: 4000

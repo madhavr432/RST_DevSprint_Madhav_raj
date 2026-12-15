@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "examiner@examsphere.local",
+      "password": "Examiner@123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', () => pm.response.to.have.status(200));
+      const res = pm.response.json();
+      pm.test('Role is Examiner', () => pm.expect(res.user.role).to.eql('Examiner'));
+      pm.environment.set('examinerToken', res.token);
+    language: text/javascript
+order: 3000
