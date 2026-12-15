@@ -25,6 +25,8 @@ public class ActivityEventCountsDto
     public int PasteAttempt { get; set; }
     public int ContextMenuAttempt { get; set; }
     public int PrintScreenAttempt { get; set; }
+    public int CameraViolation { get; set; }
+    public int AudioViolation { get; set; }
     public int Other { get; set; }
     public int Total { get; set; }
 }
@@ -44,6 +46,8 @@ public class DashboardStudentActivityDto
     public int FocusLossCount { get; set; }
     public int PasteAttemptCount { get; set; }
     public int ContextMenuAttemptCount { get; set; }
+    public int CameraViolationCount { get; set; }
+    public int AudioViolationCount { get; set; }
     public int TotalEvents { get; set; }
     public DateTimeOffset? LastEventAtUtc { get; set; }
 }

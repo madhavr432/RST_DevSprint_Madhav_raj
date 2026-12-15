@@ -54,6 +54,7 @@ public class ExaminationService(AppDbContext db) : IExaminationService
                 DurationMinutes = e.DurationMinutes,
                 IsPublished = e.IsPublished,
                 ResultsPublished = e.ResultsPublished,
+                RequireAiProctoring = e.RequireAiProctoring,
                 QuestionCount = e.ExamQuestions.Count,
                 AssignedStudentCount = e.ExamAssignments.Count,
                 AttemptCount = e.ExamAttempts.Count,
@@ -110,6 +111,7 @@ public class ExaminationService(AppDbContext db) : IExaminationService
             DurationMinutes = exam.DurationMinutes,
             IsPublished = exam.IsPublished,
             ResultsPublished = exam.ResultsPublished,
+            RequireAiProctoring = exam.RequireAiProctoring,
             ScheduleStatus = ComputeScheduleStatus(exam.ScheduledStartUtc, exam.ScheduledEndUtc, now),
             QuestionCount = exam.ExamQuestions.Count,
             AssignedStudentCount = exam.ExamAssignments.Count,
@@ -189,6 +191,7 @@ public class ExaminationService(AppDbContext db) : IExaminationService
             DurationMinutes = request.DurationMinutes,
             IsPublished = request.IsPublished,
             ResultsPublished = request.ResultsPublished,
+            RequireAiProctoring = request.RequireAiProctoring,
             CreatedAtUtc = now
         };
 
@@ -272,6 +275,7 @@ public class ExaminationService(AppDbContext db) : IExaminationService
         exam.DurationMinutes = request.DurationMinutes;
         exam.IsPublished = request.IsPublished;
         exam.ResultsPublished = request.ResultsPublished;
+        exam.RequireAiProctoring = request.RequireAiProctoring;
 
         if (!hasAttempts)
         {

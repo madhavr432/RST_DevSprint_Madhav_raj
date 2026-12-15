@@ -10,6 +10,9 @@ public class LogActivityRequestDto
 
     [MaxLength(500)]
     public string? Details { get; set; }
+
+    [MaxLength(600_000)]
+    public string? SnapshotBase64 { get; set; }
 }
 
 public class ActivityLogDto
@@ -23,6 +26,8 @@ public class ActivityLogDto
     public string StudentEmail { get; set; } = string.Empty;
     public ActivityEventType EventType { get; set; }
     public string? Details { get; set; }
+    public bool HasSnapshot { get; set; }
+    public string? SnapshotUrl { get; set; }
     public DateTimeOffset OccurredAtUtc { get; set; }
 }
 
@@ -40,6 +45,8 @@ public class StudentActivitySummaryDto
     public int PasteAttemptCount { get; set; }
     public int ContextMenuAttemptCount { get; set; }
     public int PrintScreenAttemptCount { get; set; }
+    public int CameraViolationCount { get; set; }
+    public int AudioViolationCount { get; set; }
     public int OtherCount { get; set; }
     public int TotalEvents { get; set; }
 }

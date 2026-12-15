@@ -1,4 +1,5 @@
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+const PROCTORING_BASE = (import.meta.env.VITE_PROCTORING_URL || 'http://localhost:8000').replace(/\/+$/, '');
 
 export class ApiError extends Error {
   constructor(message, status, data = null) {
@@ -116,8 +117,11 @@ export const attemptsApi = {
   saveAnswer: (attemptId, questionId, selectedOptionId) =>
     apiRequest(`/api/attempts/${attemptId}/answers`, { method: 'PUT', body: { questionId, selectedOptionId } }),
   submit: (attemptId) => apiRequest(`/api/attempts/${attemptId}/submit`, { method: 'POST' }),
-  logActivity: (attemptId, eventType, details) =>
-    apiRequest(`/api/attempts/${attemptId}/activity`, { method: 'POST', body: { eventType, details } }),
+  logActivity: (attemptId, eventType, details, snapshotBase64 = null) =>
+    apiRequest(`/api/attempts/${attemptId}/activity`, {
+      method: 'POST',
+      body: { eventType, details, snapshotBase64 },
+    }),
 };
 
 export const resultsApi = {
@@ -127,6 +131,55 @@ export const resultsApi = {
 
 export const monitoringApi = {
   examReport: (examinationId) => apiRequest(`/api/monitoring/exam/${examinationId}`),
+  fetchSnapshotBlobUrl: async (snapshotUrl) => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE}${snapshotUrl}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      if (res.status === 401 && token) {
+        localStorage.removeItem('examsphere_auth');
+        window.dispatchEvent(new CustomEvent('examsphere:unauthorized'));
+      }
+      throw new ApiError('Unable to load evidence snapshot.', res.status);
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+};
+
+export const proctoringApi = {
+  checkHardware: async (frameBlob, audioBlob = null) => {
+    const formData = new FormData();
+    formData.append('frame', frameBlob, 'frame.jpg');
+    if (audioBlob) {
+      formData.append('audio', audioBlob, 'audio.wav');
+    }
+    const res = await fetch(`${PROCTORING_BASE}/api/proctoring/check-hardware`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      throw new Error(`Proctoring check failed (${res.status})`);
+    }
+    return res.json();
+  },
+  analyzeTick: async (attemptId, frameBlob, audioBlob = null) => {
+    const formData = new FormData();
+    formData.append('attemptId', String(attemptId));
+    formData.append('frame', frameBlob, 'frame.jpg');
+    if (audioBlob) {
+      formData.append('audio', audioBlob, 'audio.wav');
+    }
+    const res = await fetch(`${PROCTORING_BASE}/api/proctoring/analyze`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      throw new Error(`Proctoring analysis failed (${res.status})`);
+    }
+    return res.json();
+  },
 };
 
 export const dashboardApi = {

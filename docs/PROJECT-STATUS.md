@@ -3,7 +3,7 @@
 > **Living Document:** Updated after every development phase so you always have an exact record of the tech stack, completed work, remaining work, and Postman API testing evidence (with screenshots).
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 8 Complete (**100% Core Requirements, Postman Tests & Docs Complete!**)
+**Current Phase:** Phase 9 Complete (**All Core Requirements, Postman Suite, Docs & AI Camera/Microphone Proctoring Complete!**)
 
 ---
 
@@ -13,21 +13,22 @@
 |---|---|---|---|
 | **Language** | C# (.NET 10) | Verified on machine (`10.0.405`) | Backend Web API |
 | **Backend Framework** | ASP.NET Core Web API (.NET 10) | Complete (`backend/ExamSphere.Api.csproj`) | All 9 API modules, Services, Middleware, BackgroundService, Swagger on port 5000 |
-| **ORM** | Entity Framework Core + Npgsql (`10.0.0`) | Configured & Migrated | `InitialCreate` migration applied to PostgreSQL |
+| **ORM** | Entity Framework Core + Npgsql (`10.0.0`) | Configured & Migrated | `InitialCreate` + `AddCameraMicProctoringAndSnapshots` applied to PostgreSQL |
 | **Database** | PostgreSQL 18 (`postgresql-x64-18`) | Running & Seeded | `examsphere` DB created with all 11 tables + seed data |
 | **Authentication** | JWT Bearer + `PasswordHasher<User>` | Implemented & Verified | `AuthController`, `UsersController`, `JwtTokenService`, role claims (`Administrator`, `Examiner`, `Student`) |
 | **API Docs** | Swagger / OpenAPI (`Swashbuckle.AspNetCore 10.1.0`) | Configured & Active | Includes Auth & Users endpoints with Bearer auth |
 | **Frontend** | React 19 + Vite 6 (`react-router-dom`, `lucide-react`) | Complete (`frontend/package.json`) | Two separate portals: Staff Portal (`/staff/*`) & Applicant Portal (`/student/*`), Exam Runner, clipboard scrambler + alert + DB logging |
-| **API Testing** | Postman Collection v2.1 + Newman CLI | Complete & Verified (`46/46` requests, `63/63` assertions passed) | Collection & environment saved in `postman/` |
-| **Version Control** | Git (`2.55.0`) + GitHub | Pending (Phase 0) | Public repo `RST_DevSprint_<YourName>`, collaborator `ricrbhopal` |
+| **AI Proctoring** | Python 3.12 + FastAPI + MediaPipe + SciPy | Complete (`proctoring/`) | Live camera (`FaceLandmarker` + `EfficientDet-Lite0` phone detection), `16 kHz` vocal speech detection & JPEG snapshots |
+| **API Testing** | Postman Collection v2.1 + Newman CLI | Complete & Verified (`46/46` requests, `64/64` assertions passed) | Collection & environment saved in `postman/` and `docs/postman/` |
+| **Version Control** | Git (`2.55.0`) + GitHub | Active | Repository `RST_DevSprint_Madhav_raj` |
 
 ---
 
 ## 2. Work Done vs. Work Remaining
 
 ### Summary Progress
-- **Completed:** Planning & Docs, Phases 0–7 (Full .NET 10 Backend, React Staff & Applicant Portals, Postman Suite + 45 Screenshots), Phase 8 (`README.md`, `API-DOCUMENTATION.md`, `ER-DIAGRAM.md`, `ARCHITECTURE.md`, `HOW-TO-RUN.md`)
-- **Remaining:** Optional Phase 9 *(Bonus: Webcam AI Proctoring — only if desired)*
+- **Completed:** Planning & Docs, Phases 0–9 (Full .NET 10 Backend, React Staff & Applicant Portals, Postman Suite + 45 Screenshots, `README.md` + `/docs/*`, and Python FastAPI Camera/Mic AI Proctoring + JPEG Snapshot Evidence)
+- **Remaining:** None — all core features, deliverables, and Phase 9 AI Proctoring are implemented and verified.
 
 ### Phase Tracker
 
@@ -41,9 +42,9 @@
 | **Phase 4** | Exam Scheduling & Auto-Finalization | **Done** | Implemented `ExaminationService`, `EvaluationService`, `ExaminationsController`, `AttemptAutoFinalizationBackgroundService`; verified all 12 scheduling, marks, publish, and background auto-finalization checks | — |
 | **Phase 5** | Attempts, Evaluation, Results & Monitoring APIs | **Done** | Implemented `AttemptService`, `ResultService`, `MonitoringService`, `DashboardService` + 4 controllers; verified all 12 E2E student/monitoring/dashboard scenarios | — |
 | **Phase 6** | React Frontend (2 Separate Portals) | **Done** | Built Vite + React Staff Portal (`/staff/*`) and Applicant Portal (`/student/*`) with Exam Runner, server-synced timer, clipboard scrambling + alert + DB log; `vite build` passed | — |
-| **Phase 7** | Postman Collection & End-to-End Testing | **Done** | Created `ExamSphere.postman_collection.json` & `ExamSphere_Local.postman_environment.json`; verified all 46 requests & 63 assertions via Newman (`0` failures) | Add saved Postman screenshots into `docs/screenshots/postman/` |
+| **Phase 7** | Postman Collection & End-to-End Testing | **Done** | Created `ExamSphere.postman_collection.json` & `ExamSphere_Local.postman_environment.json`; verified all 46 requests & 64 assertions via Newman (`0` failures); saved 45 Postman screenshots | — |
 | **Phase 8** | Final Documentation & README | **Done** | Completed `README.md`, `API-DOCUMENTATION.md`, `ER-DIAGRAM.md`, `ARCHITECTURE.md`, `HOW-TO-RUN.md` | — |
-| **Phase 9** | *(Bonus)* Webcam AI Proctoring | **Pending** | — | MediaPipe gaze/face + TensorFlow.js phone detection (only after Phases 0–8 are 100% done) |
+| **Phase 9** | *(Bonus)* Camera & Mic AI Proctoring | **Done** | Implemented Python FastAPI (`proctoring/`) with MediaPipe FaceLandmarker + EfficientDet phone detection + SciPy 16 kHz WAV speech detector, EF Core migration `AddCameraMicProctoringAndSnapshots`, JPEG snapshot storage & RBAC retrieval, and React pre-exam gate + live Exam Runner proctoring | — |
 
 ---
 
@@ -99,12 +100,24 @@
 | 3 | Create Examination Modal (Inline Questions + Info Toggle) | [03-staff-create-exam.png](./screenshots/ui/03-staff-create-exam.png) |
 | 4 | Student Assigned Examinations | [04-student-assigned-exams.png](./screenshots/ui/04-student-assigned-exams.png) |
 | 5 | Student Answer Review Modal | [05-student-answer-review.png](./screenshots/ui/05-student-answer-review.png) |
+| 6 | Exam Configuration (`Enable Camera & Mic Proctoring`) | [06-staff-exam-proctoring-setting.png](./screenshots/ui/06-staff-exam-proctoring-setting.png) |
+| 7 | Monitoring Report & JPEG Violation Snapshots | [07-staff-monitoring-snapshots.png](./screenshots/ui/07-staff-monitoring-snapshots.png) |
 
 ---
 
 ## 6. Git Commit History Log
 
-| Commit # | Phase | Commit Message | Branch |
+| Commit | Phase / Summary | Message | Branch |
 |---|---|---|---|
-| 1 | Phase 0 | `Add PRD, implementation plan, status tracker, gitignore, and env templates` | `main` |
-| 2 | Phase 1 | `Add ASP.NET Core backend skeleton, EF Core PostgreSQL schema, and initial migration` | `main` |
+| `d82ac25` | Initial Setup | `first commit` | `main` |
+| `449fc7b` | Repository Layout | `file structure` | `main` |
+| `7ffa266` | Phase 0 | `Add PRD, implementation plan, status tracker, gitignore, and env templates` | `main` |
+| `83ddba2` | Phase 1 | `Add ASP.NET Core backend skeleton, EF Core PostgreSQL schema, and initial migration` | `main` |
+| `b9103ae` | Phase 2 | `JWT Authentication & Admin User Management` | `main` |
+| `0d0cec9` | Phase 3 | `Subjects & MCQ Question Bank APIs` | `main` |
+| `0b3de2f` | Phase 4 | `Examination Creation, Scheduling & Server-Side Auto-Finalization` | `main` |
+| `0230467` | Phase 5 | `Student Attempts, Answer Saving, Evaluation Results, Browser Activity Monitoring & Dashboards` | `main` |
+| `61c7387` | Phase 6 | `Build React Staff and Applicant portals with inline exam questions, monitoring dashboard, and answer review` | `main` |
+| `e4e01c6` | Phases 7–8 | `Add Postman suite, verification screenshots, README, and technical documentation` | `main` |
+| `3b2ea34` | UI Redesign | `Complete ExamSphere backend, React portals, Postman suite, screenshots, and technical docs` | `main` |
+| `d04caee` | Portal Polish | `add backend services and frontend portals for examination management` | `main` |

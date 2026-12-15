@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Clock, FileText } from 'lucide-react';
-import { attemptsApi } from '../../api/client';
+import { Play, Clock, FileText, Camera, Mic, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { attemptsApi, proctoringApi } from '../../api/client';
 import { formatCountdown, formatLocalDateTime } from '../../utils/dateTime';
+import {
+  captureVideoFrameBlob,
+  createAudioCapturePipeline,
+  stopMediaStream,
+} from '../../utils/proctoringMedia';
 
 const STATUS_BADGE = {
   Available: 'badge-success',
@@ -18,6 +23,19 @@ export function StudentExamsPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedExam, setSelectedExam] = useState(null);
+  const [hwStatus, setHwStatus] = useState({
+    checking: false,
+    streamReady: false,
+    faceOk: false,
+    micOk: false,
+    micLevel: 0,
+    error: '',
+    aiHint: '',
+  });
+  const previewVideoRef = useRef(null);
+  const streamRef = useRef(null);
+  const audioPipeRef = useRef(null);
+  const hwTimerRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -28,7 +46,112 @@ export function StudentExamsPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const stopHardwareCheck = () => {
+    if (hwTimerRef.current) {
+      clearTimeout(hwTimerRef.current);
+      hwTimerRef.current = null;
+    }
+    if (audioPipeRef.current) {
+      audioPipeRef.current.destroy();
+      audioPipeRef.current = null;
+    }
+    stopMediaStream(streamRef.current);
+    streamRef.current = null;
+    if (previewVideoRef.current) {
+      previewVideoRef.current.srcObject = null;
+    }
+  };
+
+  async function runHardwareCheck() {
+    stopHardwareCheck();
+    setHwStatus({
+      checking: true,
+      streamReady: false,
+      faceOk: false,
+      micOk: false,
+      micLevel: 0,
+      error: '',
+      aiHint: '',
+    });
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
+
+      streamRef.current = stream;
+      if (previewVideoRef.current) {
+        previewVideoRef.current.srcObject = stream;
+        await previewVideoRef.current.play().catch(() => {});
+      }
+
+      audioPipeRef.current = createAudioCapturePipeline(stream, (lvl) => {
+        setHwStatus((prev) => ({ ...prev, micLevel: lvl }));
+      });
+
+      const hasVideo = stream.getVideoTracks().some((t) => t.readyState === 'live');
+      const hasAudio = stream.getAudioTracks().some((t) => t.readyState === 'live');
+
+      setHwStatus((prev) => ({
+        ...prev,
+        checking: false,
+        streamReady: hasVideo && hasAudio,
+        faceOk: hasVideo,
+        micOk: hasAudio,
+        aiHint: 'Checking face framing via AI proctoring engine...',
+      }));
+
+      hwTimerRef.current = setTimeout(async () => {
+        hwTimerRef.current = null;
+        if (!streamRef.current || !previewVideoRef.current) return;
+        const frameBlob = await captureVideoFrameBlob(previewVideoRef.current);
+        const audioBlob = audioPipeRef.current?.extractRecentWavBlob?.() || null;
+        if (!frameBlob) return;
+
+        try {
+          const check = await proctoringApi.checkHardware(frameBlob, audioBlob);
+          if (!streamRef.current) return;
+          setHwStatus((prev) => ({
+            ...prev,
+            faceOk: check.faceOk,
+            micOk: check.micOk,
+            aiHint: check.message,
+          }));
+        } catch {
+          if (!streamRef.current) return;
+          setHwStatus((prev) => ({
+            ...prev,
+            aiHint: 'Camera & Mic streams active (start Python proctoring service on :8000 for live AI framing check).',
+          }));
+        }
+      }, 900);
+    } catch (err) {
+      setHwStatus({
+        checking: false,
+        streamReady: false,
+        faceOk: false,
+        micOk: false,
+        micLevel: 0,
+        error:
+          err?.message ||
+          'Camera and Microphone permission is required to start this proctored examination.',
+        aiHint: '',
+      });
+    }
+  }
+
+  useEffect(() => {
+    if (selectedExam?.requireAiProctoring) {
+      runHardwareCheck();
+    } else {
+      stopHardwareCheck();
+    }
+    return () => stopHardwareCheck();
+  }, [selectedExam]);
+
   async function enterExam(examinationId) {
+    stopHardwareCheck();
     try {
       if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
         await document.documentElement.requestFullscreen().catch(() => {});
@@ -90,6 +213,11 @@ export function StudentExamsPage() {
                     <span><strong>Questions:</strong> {ex.questionCount}</span>
                     <span><strong>Marks:</strong> {ex.totalMarks} (Pass {ex.passingMarks})</span>
                   </div>
+                  {ex.requireAiProctoring && (
+                    <div style={{ color: 'var(--student-accent)', fontWeight: 600, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <Camera size={13} /> <Mic size={13} /> Camera &amp; Microphone AI Proctoring Required
+                    </div>
+                  )}
                   {ex.studentExamStatus === 'InProgress' && ex.remainingSeconds !== null && (
                     <div style={{ color: 'var(--warning)', fontWeight: 700, marginTop: '0.15rem' }}>
                       <Clock size={14} style={{ verticalAlign: 'middle' }} /> Remaining: {formatCountdown(ex.remainingSeconds)}
@@ -136,8 +264,53 @@ export function StudentExamsPage() {
               <span>
                 <strong>Monitoring Notice:</strong> Tab switches, focus loss, fullscreen exits, and copy/paste attempts
                 trigger immediate warnings and are logged for staff review. Copying questions produces scrambled characters.
+                {selectedExam.requireAiProctoring &&
+                  ' This exam also enforces live Webcam & Microphone proctoring (disabling or blocking media will be logged).'}
               </span>
             </div>
+
+            {selectedExam.requireAiProctoring && (
+              <div className="proctor-panel">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem', gap: '0.5rem' }}>
+                  <strong style={{ fontSize: '0.9rem' }}>Mandatory Camera &amp; Microphone Check</strong>
+                  <button type="button" className="btn btn-outline btn-sm" onClick={runHardwareCheck}>
+                    Re-Check Hardware
+                  </button>
+                </div>
+
+                {hwStatus.error ? (
+                  <div className="alert alert-error" style={{ marginBottom: '0.5rem' }}>
+                    <AlertTriangle size={18} />
+                    <span>{hwStatus.error}</span>
+                  </div>
+                ) : (
+                  <div className="form-grid" style={{ alignItems: 'center' }}>
+                    <video ref={previewVideoRef} muted autoPlay playsInline className="proctor-video" />
+                    <div style={{ display: 'grid', gap: '0.55rem', fontSize: '0.85rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: hwStatus.streamReady ? 'var(--success)' : 'var(--text-muted)', fontWeight: 700 }}>
+                        <CheckCircle2 size={16} />
+                        <span>Camera: {hwStatus.streamReady ? 'Connected' : hwStatus.checking ? 'Requesting...' : 'Blocked'}</span>
+                      </div>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: hwStatus.streamReady ? 'var(--success)' : 'var(--text-muted)' }}>
+                          <Mic size={16} />
+                          <span>Microphone Level</span>
+                        </div>
+                        <div className="mic-meter-track">
+                          <div className="mic-meter-fill" style={{ width: `${hwStatus.micLevel}%` }} />
+                        </div>
+                      </div>
+                      {hwStatus.aiHint && (
+                        <div style={{ fontSize: '0.8rem', color: hwStatus.faceOk ? 'var(--success)' : 'var(--warning)' }}>
+                          {hwStatus.aiHint}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div style={{ fontSize: '0.9rem', marginBottom: '1rem' }}>
               <div><strong>Duration:</strong> {selectedExam.durationMinutes ? `${selectedExam.durationMinutes} minutes` : 'Until scheduled end'}</div>
               <div><strong>Server Window Ends:</strong> {formatLocalDateTime(selectedExam.scheduledEndUtc)}</div>
@@ -150,6 +323,10 @@ export function StudentExamsPage() {
               <button
                 type="button"
                 className="btn btn-student"
+                disabled={
+                  selectedExam.requireAiProctoring &&
+                  (!hwStatus.streamReady || !hwStatus.faceOk || !hwStatus.micOk)
+                }
                 onClick={() => enterExam(selectedExam.examinationId)}
               >
                 Enter Fullscreen &amp; {selectedExam.studentExamStatus === 'InProgress' ? 'Resume' : 'Start'}

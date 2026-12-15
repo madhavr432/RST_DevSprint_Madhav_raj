@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { examinationsApi, monitoringApi, resultsApi } from '../../api/client';
 import { formatLocalDateTime } from '../../utils/dateTime';
 import { AttemptReviewModal } from '../../components/AttemptReviewModal';
+import { AuthorizedSnapshot } from '../../components/AuthorizedSnapshot';
 
 export function MonitoringResultsPage() {
   const [searchParams] = useSearchParams();
@@ -35,16 +36,23 @@ export function MonitoringResultsPage() {
 
   useEffect(() => {
     if (!selectedExamId) return;
+    let active = true;
     setError('');
     Promise.all([
       resultsApi.list(selectedExamId),
       monitoringApi.examReport(selectedExamId),
     ])
       .then(([res, rep]) => {
+        if (!active) return;
         setResults(res);
         setReport(rep);
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => {
+        if (active) setError(err.message);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedExamId]);
 
   return (
@@ -150,6 +158,8 @@ export function MonitoringResultsPage() {
                       <th>Copy / Paste</th>
                       <th>Focus Loss</th>
                       <th>Context Menu</th>
+                      <th>Camera AI</th>
+                      <th>Mic Voice</th>
                       <th>Total Signals</th>
                     </tr>
                   </thead>
@@ -166,6 +176,8 @@ export function MonitoringResultsPage() {
                         <td>{s.copyAttemptCount + s.pasteAttemptCount}</td>
                         <td>{s.focusLossCount}</td>
                         <td>{s.contextMenuAttemptCount}</td>
+                        <td>{s.cameraViolationCount ?? 0}</td>
+                        <td>{s.audioViolationCount ?? 0}</td>
                         <td>
                           <span className={`badge ${s.totalEvents > 0 ? 'badge-warning' : 'badge-success'}`}>
                             {s.totalEvents}
@@ -192,15 +204,22 @@ export function MonitoringResultsPage() {
                       <th>Student</th>
                       <th>Event Type</th>
                       <th>Details</th>
+                      <th>Snapshot</th>
                     </tr>
                   </thead>
                   <tbody>
                     {report.logs.map((log) => (
                       <tr key={log.id}>
-                        <td>{formatLocalDateTime(log.occurredAtUtc)}</td>
-                        <td>{log.studentName}</td>
-                        <td><span className="badge badge-warning">{log.eventType}</span></td>
+                        <td className="nowrap">{formatLocalDateTime(log.occurredAtUtc)}</td>
+                        <td className="nowrap">{log.studentName}</td>
+                        <td className="nowrap"><span className="badge badge-warning">{log.eventType}</span></td>
                         <td>{log.details || '—'}</td>
+                        <td className="nowrap">
+                          <AuthorizedSnapshot
+                            snapshotUrl={log.snapshotUrl}
+                            alt={`${log.studentName} ${log.eventType}`}
+                          />
+                        </td>
                       </tr>
                     ))}
                   </tbody>

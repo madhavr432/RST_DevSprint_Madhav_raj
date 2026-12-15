@@ -23,4 +23,11 @@ public class MonitoringController(IMonitoringService monitoringService) : Contro
         var logs = await monitoringService.GetAttemptLogsAsync(attemptId, User.GetUserId(), User.GetUserRole(), ct);
         return Ok(logs);
     }
+
+    [HttpGet("snapshots/{logId:int}")]
+    public async Task<IActionResult> GetSnapshotAsync(int logId, CancellationToken ct)
+    {
+        var bytes = await monitoringService.GetSnapshotAsync(logId, User.GetUserId(), User.GetUserRole(), ct);
+        return File(bytes, "image/jpeg");
+    }
 }

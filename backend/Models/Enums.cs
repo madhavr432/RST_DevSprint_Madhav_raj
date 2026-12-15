@@ -33,5 +33,7 @@ public enum ActivityEventType
     NoFaceDetected,
     MultipleFaces,
     LookingAway,
-    PhoneDetected
+    PhoneDetected,
+    VoiceDetected,
+    CameraOrMicBlocked
 }

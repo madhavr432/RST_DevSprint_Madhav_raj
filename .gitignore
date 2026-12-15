@@ -11,11 +11,18 @@ appsettings.Local.json
 # .NET build artifacts
 bin/
 obj/
+Uploads/
 *.user
 *.suo
 *.cache
 .vs/
 TestResults/
+
+# Python AI proctoring service
+proctoring/.venv/
+proctoring/__pycache__/
+proctoring/models/
+*.pyc
 
 # Node / React frontend
 node_modules/

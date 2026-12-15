@@ -37,6 +37,7 @@ public class ExamSummaryDto
     public int? DurationMinutes { get; set; }
     public bool IsPublished { get; set; }
     public bool ResultsPublished { get; set; }
+    public bool RequireAiProctoring { get; set; }
     public string ScheduleStatus { get; set; } = string.Empty;
     public int QuestionCount { get; set; }
     public int AssignedStudentCount { get; set; }
@@ -94,6 +95,7 @@ public class UpsertExaminationRequestDto
 
     public bool IsPublished { get; set; }
     public bool ResultsPublished { get; set; }
+    public bool RequireAiProctoring { get; set; } = true;
 
     public List<int> QuestionIds { get; set; } = [];
     public List<InlineExamQuestionDto> NewQuestions { get; set; } = [];

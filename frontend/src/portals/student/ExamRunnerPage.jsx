@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Clock, Maximize2, Send } from 'lucide-react';
-import { attemptsApi, resultsApi } from '../../api/client';
+import { AlertTriangle, Camera, CheckCircle2, Clock, Maximize2, Mic, Send } from 'lucide-react';
+import { attemptsApi, proctoringApi, resultsApi } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { formatCountdown } from '../../utils/dateTime';
+import {
+  captureVideoFrameBlob,
+  createAudioCapturePipeline,
+  stopMediaStream,
+} from '../../utils/proctoringMedia';
 
 function generateRandomGibberish(length = 72) {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+[]{}';
@@ -29,21 +34,30 @@ export function ExamRunnerPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submittedSummary, setSubmittedSummary] = useState(null);
+  const [proctorStatus, setProctorStatus] = useState({
+    state: 'idle', // idle | connecting | active | blocked | offline
+    faceCount: 1,
+    micLevel: 0,
+    note: '',
+  });
 
   const serverOffsetMsRef = useRef(0);
   const lastBlurLogRef = useRef(0);
   const lastCopyLogRef = useRef(0);
   const attemptIdRef = useRef(null);
   const finalizedRef = useRef(false);
+  const proctorVideoRef = useRef(null);
+  const proctorStreamRef = useRef(null);
+  const proctorAudioRef = useRef(null);
 
-  const recordMonitoringEvent = useCallback((eventType, details, alertMessage) => {
+  const recordMonitoringEvent = useCallback((eventType, details, alertMessage, snapshotBase64 = null) => {
     const attemptId = attemptIdRef.current;
     if (!attemptId || finalizedRef.current) return;
 
     setWarningCount((c) => c + 1);
     setWarningAlert(alertMessage);
 
-    attemptsApi.logActivity(attemptId, eventType, details).catch(() => {
+    attemptsApi.logActivity(attemptId, eventType, details, snapshotBase64).catch(() => {
       // If the attempt was just finalized, ignore trailing monitoring writes.
     });
   }, []);
@@ -242,6 +256,177 @@ export function ExamRunnerPage() {
       document.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [session, submittedSummary, recordMonitoringEvent]);
+
+  // Camera & Microphone AI Proctoring loop (when enabled for this examination).
+  useEffect(() => {
+    if (!session || submittedSummary || !session.requireAiProctoring) {
+      if (proctorAudioRef.current) {
+        proctorAudioRef.current.destroy();
+        proctorAudioRef.current = null;
+      }
+      stopMediaStream(proctorStreamRef.current);
+      proctorStreamRef.current = null;
+      return undefined;
+    }
+
+    let cancelled = false;
+    let tickTimer = null;
+    let inFlight = false;
+    let lastMuteLogAt = 0;
+    let lastOfflineLogAt = 0;
+
+    const resumeAudioOnGesture = () => {
+      proctorAudioRef.current?.resumeIfSuspended?.();
+    };
+    window.addEventListener('pointerdown', resumeAudioOnGesture, { passive: true });
+    window.addEventListener('keydown', resumeAudioOnGesture, { passive: true });
+
+    const alertMessages = {
+      NoFaceDetected: 'Proctoring Alert: Your face is not visible in the camera! Stay centered.',
+      MultipleFaces: 'Proctoring Alert: Multiple faces detected in webcam frame!',
+      LookingAway: 'Proctoring Alert: Looking away from screen for too long was detected!',
+      PhoneDetected: 'Proctoring Alert: Smartphone/unwanted device detected in camera frame!',
+      VoiceDetected: 'Proctoring Alert: Human speech or background talking detected via microphone!',
+      CameraOrMicBlocked: 'Proctoring Alert: Camera or microphone feed was muted/blocked!',
+    };
+
+    async function startProctoring() {
+      setProctorStatus((p) => ({ ...p, state: 'connecting', note: 'Starting camera & mic...' }));
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+          audio: { echoCancellation: true, noiseSuppression: true },
+        });
+        if (cancelled) {
+          stopMediaStream(stream);
+          return;
+        }
+
+        proctorStreamRef.current = stream;
+        if (proctorVideoRef.current) {
+          proctorVideoRef.current.srcObject = stream;
+          await proctorVideoRef.current.play().catch(() => {});
+        }
+
+        proctorAudioRef.current = createAudioCapturePipeline(stream, (lvl) => {
+          if (!cancelled) {
+            setProctorStatus((prev) => (prev.micLevel === lvl ? prev : { ...prev, micLevel: lvl }));
+          }
+        });
+
+        stream.getTracks().forEach((track) => {
+          track.onended = () => {
+            if (!cancelled && !finalizedRef.current) {
+              if (track.kind === 'video' && tickTimer) {
+                clearInterval(tickTimer);
+                tickTimer = null;
+              }
+              setProctorStatus((prev) => ({ ...prev, state: 'blocked', note: `${track.kind} ended mid-exam` }));
+              recordMonitoringEvent(
+                'CameraOrMicBlocked',
+                `${track.kind} stream was stopped during active exam.`,
+                alertMessages.CameraOrMicBlocked
+              );
+            }
+          };
+          track.onmute = () => {
+            const now = Date.now();
+            if (!cancelled && !finalizedRef.current && now - lastMuteLogAt >= 10000) {
+              lastMuteLogAt = now;
+              recordMonitoringEvent(
+                'CameraOrMicBlocked',
+                `${track.kind} input muted during active exam.`,
+                alertMessages.CameraOrMicBlocked
+              );
+            }
+          };
+        });
+
+        setProctorStatus((p) => ({ ...p, state: 'active', note: 'Live Camera & Mic Active' }));
+
+        tickTimer = setInterval(async () => {
+          if (cancelled || finalizedRef.current || inFlight) return;
+          if (!proctorVideoRef.current) return;
+          inFlight = true;
+          try {
+            const frameBlob = await captureVideoFrameBlob(proctorVideoRef.current);
+            const audioBlob = proctorAudioRef.current?.extractRecentWavBlob?.() || null;
+            if (!frameBlob) return;
+
+            const result = await proctoringApi.analyzeTick(session.attemptId, frameBlob, audioBlob);
+            if (cancelled || finalizedRef.current) return;
+
+            setProctorStatus((prev) => ({
+              ...prev,
+              state: result.telemetry?.cameraBlocked ? 'blocked' : 'active',
+              faceCount: result.telemetry?.faceCount ?? prev.faceCount,
+              note:
+                result.telemetry?.faceCount === 1
+                  ? 'Face verified • Mic active'
+                  : `Faces visible: ${result.telemetry?.faceCount ?? 0}`,
+            }));
+
+            for (const v of result.violations || []) {
+              recordMonitoringEvent(
+                v.eventType,
+                v.details,
+                alertMessages[v.eventType] || v.details,
+                v.snapshotBase64 || null
+              );
+            }
+          } catch {
+            if (!cancelled) {
+              setProctorStatus((prev) => ({
+                ...prev,
+                state: 'offline',
+                note: 'Python AI service unreachable (:8000)',
+              }));
+              const now = Date.now();
+              if (!finalizedRef.current && now - lastOfflineLogAt >= 30000) {
+                lastOfflineLogAt = now;
+                recordMonitoringEvent(
+                  'CameraOrMicBlocked',
+                  'AI proctoring service (:8000) unreachable during active exam.',
+                  'Warning: AI proctoring service is unreachable. This interruption has been logged.'
+                );
+              }
+            }
+          } finally {
+            inFlight = false;
+          }
+        }, 1600);
+      } catch (err) {
+        if (!cancelled) {
+          setProctorStatus({
+            state: 'blocked',
+            faceCount: 0,
+            micLevel: 0,
+            note: err?.message || 'Camera/Mic blocked',
+          });
+          recordMonitoringEvent(
+            'CameraOrMicBlocked',
+            `Student failed or denied Camera/Microphone access: ${err?.message || 'Permission denied'}`,
+            alertMessages.CameraOrMicBlocked
+          );
+        }
+      }
+    }
+
+    startProctoring();
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('pointerdown', resumeAudioOnGesture);
+      window.removeEventListener('keydown', resumeAudioOnGesture);
+      if (tickTimer) clearInterval(tickTimer);
+      if (proctorAudioRef.current) {
+        proctorAudioRef.current.destroy();
+        proctorAudioRef.current = null;
+      }
+      stopMediaStream(proctorStreamRef.current);
+      proctorStreamRef.current = null;
     };
   }, [session, submittedSummary, recordMonitoringEvent]);
 
@@ -463,6 +648,43 @@ export function ExamRunnerPage() {
         </section>
 
         <aside className="card" style={{ height: 'fit-content' }}>
+          {session.requireAiProctoring && (
+            <div className="proctor-panel">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                <span style={{ fontWeight: 700, fontSize: '0.84rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <Camera size={14} /> AI Proctoring
+                </span>
+                <span
+                  className={`badge ${
+                    proctorStatus.state === 'active'
+                      ? 'badge-success'
+                      : proctorStatus.state === 'blocked'
+                      ? 'badge-danger'
+                      : 'badge-warning'
+                  }`}
+                >
+                  {proctorStatus.state === 'active'
+                    ? 'Active'
+                    : proctorStatus.state === 'blocked'
+                    ? 'Blocked'
+                    : proctorStatus.state === 'offline'
+                    ? 'AI Offline'
+                    : 'Connecting'}
+                </span>
+              </div>
+              <video ref={proctorVideoRef} muted autoPlay playsInline className="proctor-video" />
+              <div style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
+                  <Mic size={13} /> Mic Input Level
+                </div>
+                <div className="mic-meter-track">
+                  <div className="mic-meter-fill" style={{ width: `${proctorStatus.micLevel}%` }} />
+                </div>
+                {proctorStatus.note && <div style={{ marginTop: '0.35rem' }}>{proctorStatus.note}</div>}
+              </div>
+            </div>
+          )}
+
           <h3 style={{ marginTop: 0 }}>Question Palette</h3>
           <div className="palette-grid">
             {questions.map((q, idx) => {

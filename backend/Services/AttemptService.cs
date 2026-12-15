@@ -101,6 +101,7 @@ public class AttemptService(
                 DurationMinutes = exam.DurationMinutes,
                 QuestionCount = item.QuestionCount,
                 ResultsPublished = exam.ResultsPublished,
+                RequireAiProctoring = exam.RequireAiProctoring,
                 StudentExamStatus = status,
                 AttemptId = item.Attempt?.Id,
                 EffectiveEndUtc = item.Attempt?.EffectiveEndUtc,
@@ -402,6 +403,7 @@ public class AttemptService(
             ServerUtcNow = now,
             RemainingSeconds = ComputeRemainingSeconds(attempt.EffectiveEndUtc, now),
             Status = attempt.Status,
+            RequireAiProctoring = attempt.Examination.RequireAiProctoring,
             Questions = questions
         };
     }

@@ -74,6 +74,7 @@ export function ExaminationsPage() {
       durationMinutes: 20,
       isPublished: false,
       resultsPublished: false,
+      requireAiProctoring: true,
       questionIds: [],
       newQuestions: [makeEmptyInlineQuestion()],
       studentIds: [],
@@ -99,6 +100,7 @@ export function ExaminationsPage() {
         durationMinutes: detail.durationMinutes || '',
         isPublished: detail.isPublished,
         resultsPublished: detail.resultsPublished,
+        requireAiProctoring: Boolean(detail.requireAiProctoring),
         questionIds: detail.questions.map((q) => q.questionId),
         newQuestions: [],
         studentIds: detail.assignedStudents.map((s) => s.id),
@@ -187,6 +189,7 @@ export function ExaminationsPage() {
         durationMinutes: form.durationMinutes ? Number(form.durationMinutes) : null,
         isPublished: form.isPublished,
         resultsPublished: form.resultsPublished,
+        requireAiProctoring: Boolean(form.requireAiProctoring),
         questionIds: form.questionIds,
         newQuestions: form.newQuestions.map((q) => ({
           questionText: q.questionText,
@@ -298,7 +301,12 @@ export function ExaminationsPage() {
                     </span>
                   </td>
                   <td style={{ fontSize: '0.85rem' }}>
-                    {ex.questionCount} Qs • {ex.assignedStudentCount} Students • {ex.attemptCount} Attempts
+                    <div>{ex.questionCount} Qs • {ex.assignedStudentCount} Students • {ex.attemptCount} Attempts</div>
+                    <div style={{ marginTop: '0.2rem' }}>
+                      <span className={`badge ${ex.requireAiProctoring ? 'badge-primary' : ''}`}>
+                        {ex.requireAiProctoring ? 'Cam & Mic Proctoring' : 'Standard Monitoring'}
+                      </span>
+                    </div>
                   </td>
                   <td>
                     <div className="row-actions">
@@ -565,6 +573,15 @@ export function ExaminationsPage() {
                     />
                     <span>Publish Results</span>
                   </label>
+                  <label className="checklist-item">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(form.requireAiProctoring)}
+                      onChange={(e) => setForm({ ...form, requireAiProctoring: e.target.checked })}
+                      style={{ width: 'auto' }}
+                    />
+                    <span>Enable Camera &amp; Mic Proctoring</span>
+                  </label>
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
@@ -585,6 +602,11 @@ export function ExaminationsPage() {
                     <div style={{ marginTop: '0.35rem' }}>
                       <strong>Publish Results:</strong> The server always grades submissions immediately for staff review.
                       When unchecked, students cannot see their scores yet; check this to release scores under &ldquo;My Results&rdquo;.
+                    </div>
+                    <div style={{ marginTop: '0.35rem' }}>
+                      <strong>Enable Camera &amp; Mic Proctoring:</strong> Requires students to grant webcam &amp; microphone
+                      access before starting and streams frames/audio to the Python AI service to log face, gaze, phone,
+                      voice, and JPEG snapshot violations.
                     </div>
                   </div>
                 )}

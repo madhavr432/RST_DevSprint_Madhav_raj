@@ -11,10 +11,15 @@ public interface IMonitoringService
     Task<ActivityLogDto> LogActivityAsync(int attemptId, int studentId, LogActivityRequestDto request, CancellationToken ct);
     Task<ExamMonitoringReportDto> GetExamReportAsync(int examinationId, int currentUserId, UserRole currentUserRole, CancellationToken ct);
     Task<IReadOnlyList<ActivityLogDto>> GetAttemptLogsAsync(int attemptId, int currentUserId, UserRole currentUserRole, CancellationToken ct);
+    Task<byte[]> GetSnapshotAsync(int logId, int currentUserId, UserRole currentUserRole, CancellationToken ct);
 }
 
-public class MonitoringService(AppDbContext db) : IMonitoringService
+public class MonitoringService(AppDbContext db, IWebHostEnvironment env) : IMonitoringService
 {
+    private const int MaxSnapshotBytes = 400_000;
+
+    private string SnapshotRoot => Path.GetFullPath(Path.Combine(env.ContentRootPath, "Uploads", "proctoring"));
+
     public async Task<ActivityLogDto> LogActivityAsync(
         int attemptId,
         int studentId,
@@ -38,6 +43,14 @@ public class MonitoringService(AppDbContext db) : IMonitoringService
             throw new ConflictException("Activity cannot be logged after an attempt has ended.");
         }
 
+        string? snapshotRelativePath = null;
+        string? snapshotFullPath = null;
+        if (!string.IsNullOrWhiteSpace(request.SnapshotBase64))
+        {
+            (snapshotRelativePath, snapshotFullPath) = await SaveSnapshotAsync(
+                attempt.ExaminationId, attempt.Id, request.SnapshotBase64, ct);
+        }
+
         var log = new ExamActivityLog
         {
             ExamAttemptId = attempt.Id,
@@ -45,11 +58,23 @@ public class MonitoringService(AppDbContext db) : IMonitoringService
             StudentId = studentId,
             EventType = request.EventType,
             Details = string.IsNullOrWhiteSpace(request.Details) ? null : request.Details.Trim(),
+            SnapshotPath = snapshotRelativePath,
             OccurredAtUtc = DateTimeOffset.UtcNow
         };
 
         db.ExamActivityLogs.Add(log);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            if (!string.IsNullOrEmpty(snapshotFullPath) && File.Exists(snapshotFullPath))
+            {
+                try { File.Delete(snapshotFullPath); } catch { /* Best-effort cleanup */ }
+            }
+            throw;
+        }
 
         return new ActivityLogDto
         {
@@ -62,6 +87,8 @@ public class MonitoringService(AppDbContext db) : IMonitoringService
             StudentEmail = attempt.Student.Email,
             EventType = log.EventType,
             Details = log.Details,
+            HasSnapshot = !string.IsNullOrEmpty(log.SnapshotPath),
+            SnapshotUrl = !string.IsNullOrEmpty(log.SnapshotPath) ? $"/api/monitoring/snapshots/{log.Id}" : null,
             OccurredAtUtc = log.OccurredAtUtc
         };
     }
@@ -117,6 +144,8 @@ public class MonitoringService(AppDbContext db) : IMonitoringService
                 PasteAttemptCount = counts.PasteAttempt,
                 ContextMenuAttemptCount = counts.ContextMenuAttempt,
                 PrintScreenAttemptCount = counts.PrintScreenAttempt,
+                CameraViolationCount = counts.CameraViolation,
+                AudioViolationCount = counts.AudioViolation,
                 OtherCount = counts.Other,
                 TotalEvents = counts.Total
             };
@@ -156,6 +185,80 @@ public class MonitoringService(AppDbContext db) : IMonitoringService
             .ToListAsync(ct);
     }
 
+    public async Task<byte[]> GetSnapshotAsync(
+        int logId,
+        int currentUserId,
+        UserRole currentUserRole,
+        CancellationToken ct)
+    {
+        var log = await db.ExamActivityLogs
+            .AsNoTracking()
+            .Include(l => l.Examination)
+            .FirstOrDefaultAsync(l => l.Id == logId, ct)
+            ?? throw new NotFoundException($"Activity log with ID {logId} was not found.");
+
+        if (currentUserRole == UserRole.Examiner && log.Examination.CreatedByUserId != currentUserId)
+        {
+            throw new ForbiddenException("You can only view snapshots for examinations that you created.");
+        }
+
+        if (string.IsNullOrWhiteSpace(log.SnapshotPath))
+        {
+            throw new NotFoundException("No snapshot is stored for this activity event.");
+        }
+
+        var rootWithSeparator = SnapshotRoot.EndsWith(Path.DirectorySeparatorChar)
+            ? SnapshotRoot
+            : SnapshotRoot + Path.DirectorySeparatorChar;
+        var fullPath = Path.GetFullPath(Path.Combine(SnapshotRoot, log.SnapshotPath));
+        if (!fullPath.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase) || !File.Exists(fullPath))
+        {
+            throw new NotFoundException("Snapshot file was not found on disk.");
+        }
+
+        return await File.ReadAllBytesAsync(fullPath, ct);
+    }
+
+    private async Task<(string RelativePath, string FullPath)> SaveSnapshotAsync(
+        int examinationId,
+        int attemptId,
+        string rawBase64,
+        CancellationToken ct)
+    {
+        var base64 = rawBase64.Trim();
+        var commaIndex = base64.IndexOf(',');
+        if (base64.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && commaIndex >= 0)
+        {
+            base64 = base64[(commaIndex + 1)..];
+        }
+
+        byte[] bytes;
+        try
+        {
+            bytes = Convert.FromBase64String(base64);
+        }
+        catch (FormatException)
+        {
+            throw new BadRequestException("Invalid base64 image snapshot payload.");
+        }
+
+        if (bytes.Length == 0 || bytes.Length > MaxSnapshotBytes ||
+            bytes.Length < 3 || bytes[0] != 0xFF || bytes[1] != 0xD8 || bytes[2] != 0xFF)
+        {
+            throw new BadRequestException("Snapshot must be a valid JPEG image under 400 KB.");
+        }
+
+        var relativePath = Path.Combine(
+            examinationId.ToString(),
+            attemptId.ToString(),
+            $"{Guid.NewGuid():N}.jpg");
+        var fullPath = Path.GetFullPath(Path.Combine(SnapshotRoot, relativePath));
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+
+        await File.WriteAllBytesAsync(fullPath, bytes, ct);
+        return (relativePath.Replace('\\', '/'), fullPath);
+    }
+
     internal static ActivityEventCountsDto CountEvents(IEnumerable<ActivityEventType> eventTypes)
     {
         var counts = new ActivityEventCountsDto();
@@ -184,6 +287,16 @@ public class MonitoringService(AppDbContext db) : IMonitoringService
                 case ActivityEventType.PrintScreenAttempt:
                     counts.PrintScreenAttempt++;
                     break;
+                case ActivityEventType.NoFaceDetected:
+                case ActivityEventType.MultipleFaces:
+                case ActivityEventType.LookingAway:
+                case ActivityEventType.PhoneDetected:
+                case ActivityEventType.CameraOrMicBlocked:
+                    counts.CameraViolation++;
+                    break;
+                case ActivityEventType.VoiceDetected:
+                    counts.AudioViolation++;
+                    break;
                 default:
                     counts.Other++;
                     break;
@@ -205,6 +318,8 @@ public class MonitoringService(AppDbContext db) : IMonitoringService
             StudentEmail = l.Student.Email,
             EventType = l.EventType,
             Details = l.Details,
+            HasSnapshot = l.SnapshotPath != null,
+            SnapshotUrl = l.SnapshotPath != null ? "/api/monitoring/snapshots/" + l.Id : null,
             OccurredAtUtc = l.OccurredAtUtc
         });
 }

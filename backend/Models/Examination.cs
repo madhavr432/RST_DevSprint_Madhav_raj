@@ -37,6 +37,7 @@ public class Examination
 
     public bool IsPublished { get; set; }
     public bool ResultsPublished { get; set; }
+    public bool RequireAiProctoring { get; set; } = true;
 
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 

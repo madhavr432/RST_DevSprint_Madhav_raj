@@ -1,96 +1,172 @@
 # System Architecture — ExamSphere
 
-## 1. High-Level System Overview
+---
 
-ExamSphere uses a **decoupled client-server architecture** where two distinct React portal experiences communicate over REST + JWT with a single authoritative **ASP.NET Core (.NET 10) Web API** backed by **PostgreSQL 18**.
+## 1. System Architecture Overview
+
+ExamSphere uses a **three-tier decoupled architecture** separating **UI portals**, **authoritative exam API & persistence**, and **real-time AI proctoring**:
+
+| Tier | Runtime | Port | Primary Responsibility |
+|---|---|---|---|
+| **Presentation Tier** | React 19 + Vite 6 | `:5173` | Portal Gateway (`/`), Staff Portal (`/staff/*`), Applicant Portal (`/student/*`), WebRTC + `16 kHz` WAV capture |
+| **Application & Security Tier** | ASP.NET Core (.NET 10) | `:5000` | JWT Auth, RBAC, UTC schedule & deadline enforcement, auto-grading, 15s expiry worker, JPEG snapshot vault |
+| **AI Proctoring Tier** | Python 3.12 + FastAPI | `:8000` | MediaPipe face count & 3D head-pose, `EfficientDet-Lite0` phone detection, SciPy vocal-band speech DSP |
+| **Data Tier** | PostgreSQL 18 + Local FS | `:5432` | 11 relational tables (`examsphere`) + authenticated JPEG snapshot storage (`backend/Uploads/proctoring/`) |
 
 ```mermaid
-flowchart LR
-    subgraph Frontend ["React + Vite Frontend (:5173)"]
+flowchart TB
+    subgraph Client["Presentation Tier — React 19 + Vite (:5173)"]
+        direction LR
         GW["Portal Gateway (/)"]
-        SP["Staff Portal (/staff/*)\nAdmin & Examiner"]
-        AP["Applicant Portal (/student/*)\nStudent + Exam Runner"]
+        SP["Staff Portal (/staff/*)"]
+        AP["Applicant Portal (/student/*)"]
         GW --> SP
         GW --> AP
     end
 
-    subgraph Backend ["ASP.NET Core Web API (.NET 10 :5000)"]
-        MW["ExceptionHandlingMiddleware\n+ CORS + JWT Bearer Auth"]
-        CTRL["Controllers (10 API Modules)"]
-        SVC["Business Services + DI"]
-        BG["AttemptAutoFinalizationBackgroundService\n(Sweeps every 15s)"]
-        EF["AppDbContext (EF Core + Npgsql)"]
-        MW --> CTRL --> SVC --> EF
-        BG --> SVC
+    subgraph Services["Service Tier"]
+        direction LR
+        subgraph DotNet["ASP.NET Core .NET 10 API (:5000)"]
+            direction TB
+            MW["Pipeline (ExceptionMiddleware + CORS + JWT)"]
+            API["10 REST Controllers"]
+            SVC["11 Domain Services"]
+            BG["15s Auto-Finalization Worker"]
+            EF["EF Core AppDbContext"]
+            MW --> API --> SVC --> EF
+            BG --> SVC
+        end
+
+        subgraph PyAI["Python 3.12 FastAPI AI Engine (:8000)"]
+            direction TB
+            FA["Proctoring Endpoints (/check-hardware, /analyze)"]
+            CV["Camera Engine (FaceLandmarker + EfficientDet)"]
+            AUD["Audio Engine (SciPy 300-3400Hz DSP)"]
+            FA --> CV
+            FA --> AUD
+        end
     end
 
-    DB[("PostgreSQL 18\nexamsphere DB")]
+    subgraph Storage["Data & Evidence Tier"]
+        direction LR
+        DB[("PostgreSQL 18 (examsphere - 11 Tables)")]
+        FS[("JPEG Snapshot Store (Uploads/proctoring)")]
+    end
 
-    SP -- "HTTPS/JSON + JWT" --> MW
-    AP -- "HTTPS/JSON + JWT" --> MW
+    SP -- "REST + JWT" --> MW
+    AP -- "REST + JWT" --> MW
+    AP -- "JPEG Frame + 16kHz WAV (1.6s)" --> FA
     EF -- "Parameterized SQL" --> DB
+    SVC -- "Magic-Byte Validated JPEGs" --> FS
+```
+
+### Runtime Request & AI Proctoring Flow
+
+```mermaid
+sequenceDiagram
+    actor Student
+    participant UI as Applicant Portal (:5173)
+    participant AI as Python FastAPI (:8000)
+    participant API as .NET 10 API (:5000)
+    participant DB as PostgreSQL 18
+
+    Student->>UI: Click Start Exam (RequireAiProctoring = true)
+    UI->>AI: POST /api/proctoring/check-hardware (frame + wav)
+    AI-->>UI: { faceOk: true, micOk: true }
+    UI->>API: POST /api/attempts/start/{examId} (Bearer JWT)
+    API->>DB: Verify assignment & UTC window, create ExamAttempt
+    API-->>UI: Questions (without IsCorrect) + serverUtcNow + effectiveEndUtc
+
+    loop Every 1.6s during active exam
+        UI->>AI: POST /api/proctoring/analyze (attemptId, frame, wav)
+        AI-->>UI: Flagged violations + annotated 480px snapshotBase64
+        opt Violation triggered after streak/cooldown
+            UI->>API: POST /api/attempts/{attemptId}/activity (+ snapshotBase64)
+            API->>DB: Persist ExamActivityLog + save .jpg snapshot to disk
+        end
+    end
+
+    Student->>UI: Click Submit Exam
+    UI->>API: POST /api/attempts/{attemptId}/submit
+    API->>DB: Grade MCQs inside transaction & write ExamResult
+    API-->>UI: Final AttemptStatus + Result (if ResultsPublished)
 ```
 
 ---
 
-## 2. Backend Design Patterns & Layers
+## 2. Design Patterns Used
 
-1. **Layered Separation**:
-   - **Controllers (`backend/Controllers/`)**: Thin HTTP boundaries handling routing, `[Authorize(Roles = ...)]`, model binding, and HTTP status codes (`200`, `201`, `204`).
-   - **Services (`backend/Services/`)**: Interface-backed (`IAuthService`, `IUserService`, `ISubjectService`, `IQuestionService`, `IExaminationService`, `IEvaluationService`, `IAttemptService`, `IResultService`, `IMonitoringService`, `IDashboardService`) containing all domain validation, ownership checks, and transaction boundaries.
-   - **Data Access (`backend/Data/`)**: `AppDbContext` configures fluent relationships, unique constraints, delete behaviors, and query indexes; `DbSeeder` populates demo accounts and sample data when empty.
-   - **Models (`backend/Models/`)** & **DTOs (`backend/DTOs/`)**: Database entities are never exposed directly over HTTP. DTOs strip sensitive fields (`PasswordHash`, `QuestionOption.IsCorrect` during attempts) and validate incoming payloads.
-2. **Dependency Injection**:
-   - All services are registered with scoped lifetimes (`AddScoped<...>()`), `JwtSettings` as a singleton, and `AttemptAutoFinalizationBackgroundService` as a hosted background service using `IServiceScopeFactory`.
-3. **Centralized Error Handling (`backend/Middleware/`)**:
-   - `ExceptionHandlingMiddleware` sits at the top of the request pipeline, converting typed `AppException`s (`BadRequestException`, `UnauthorizedException`, `ForbiddenException`, `NotFoundException`, `ConflictException`) into uniform JSON errors and masking unhandled exceptions with safe `500` responses.
+| Layer | Pattern | Where Used | Why It Matters |
+|---|---|---|---|
+| **Backend** | Thin Controller → Interface Service | `Controllers/*` → `Services/I*Service.cs` | Separates HTTP routing/`[Authorize]` from business validation and EF transactions |
+| **Backend** | DTO Boundary Projection | `DTOs/*` vs `Models/*` | Prevents leaking `PasswordHash` or `QuestionOption.IsCorrect` during attempts |
+| **Backend** | Centralized Exception Middleware | `Middleware/ExceptionHandlingMiddleware.cs` | Maps typed exceptions (`400`, `401`, `403`, `404`, `409`) to uniform JSON with `traceId` |
+| **Backend** | Scoped Worker Factory | `AttemptAutoFinalizationBackgroundService.cs` | Safely creates scoped `DbContext` + `IEvaluationService` every 15s inside a Singleton worker |
+| **Backend** | Idempotent Concurrency Guard | `AttemptService.StartOrResumeAttemptAsync` | Catches unique `(ExaminationId, StudentId)` `DbUpdateException` on concurrent mounts/double-clicks |
+| **Frontend** | Portal-Scoped Route Guard | `PortalRoute.jsx` + `AuthContext.jsx` | Isolates `/staff/*` (`Administrator`, `Examiner`) from `/student/*` (`Student`) |
+| **Frontend** | Authorized Blob Image Loader | `AuthorizedSnapshot.jsx` | Fetches staff-only JPEG evidence with `Bearer` header and cleans up `ObjectURL`s |
+| **Frontend** | Audio Ring Buffer | `utils/proctoringMedia.js` | Captures continuous `16 kHz` mono PCM WAV slices via Web Audio API with zero `ffmpeg` dependency |
+| **AI Engine** | Temporal Streak + Cooldown | `proctoring/main.py` (`AttemptTracker`) | Requires sustained `~3s` streaks and applies `8–10s` cooldowns to eliminate noise spam |
 
 ---
 
-## 3. Project Structure
+## 3. Project Structure Explanation
 
 ```text
 c:\rist\
 ├── backend/
-│   ├── BackgroundServices/   # 15s periodic attempt expiration sweeper
-│   ├── Controllers/          # 10 REST API controllers
-│   ├── DTOs/                 # Validated request & safe response contracts
-│   ├── Data/                 # AppDbContext + DbSeeder
-│   ├── Middleware/           # AppExceptions + ExceptionHandlingMiddleware
-│   ├── Migrations/           # EF Core PostgreSQL migrations
-│   ├── Models/               # 11 domain entities + Enums
-│   ├── Services/             # Business logic, JWT, grading, monitoring
-│   └── Program.cs            # .env loader, DI, JWT, CORS, Swagger, migration startup
+│   ├── BackgroundServices/   # AttemptAutoFinalizationBackgroundService (15s expiry sweep)
+│   ├── Controllers/          # 10 REST controllers (Health, Auth, Users, Subjects, Questions, Examinations, Attempts, Results, Monitoring, Dashboard)
+│   ├── DTOs/                 # Validated input contracts & stripped output projections
+│   ├── Data/                 # AppDbContext (Fluent schema/indexes) & DbSeeder (demo seed data)
+│   ├── Middleware/           # AppException hierarchy & ExceptionHandlingMiddleware
+│   ├── Migrations/           # InitialCreate + AddCameraMicProctoringAndSnapshots
+│   ├── Models/               # 11 EF Core entities + Enums.cs (13 ActivityEventType values)
+│   ├── Services/             # AuthService, JwtTokenService, UserService, SubjectService, QuestionService, ExaminationService, AttemptService, EvaluationService, ResultService, MonitoringService, DashboardService
+│   ├── Uploads/proctoring/   # Captured .jpg violation thumbnails (gitignored)
+│   └── Program.cs            # .env config loader, DI, JWT Bearer, CORS, Swagger & migration startup
 ├── frontend/
 │   └── src/
-│       ├── api/              # Fetch client + JWT header injection
-│       ├── components/       # PortalGateway, PortalLogin, PortalRoute, AttemptReviewModal
-│       ├── context/          # AuthContext (portal-aware role enforcement)
-│       ├── portals/staff/    # Dashboard, Users, Subjects, Questions, Exams, Monitoring
-│       ├── portals/student/  # Assigned Exams, Exam Runner, Published Results
-│       └── utils/            # UTC-to-local & countdown formatting
-├── postman/                  # Postman collection & local environment
-└── docs/                     # PRD, Plan, Status Tracker, ER, Architecture, API & Setup docs
+│       ├── api/client.js     # REST client (:5000 + :8000), JWT injection, 401 auto-signout
+│       ├── components/       # PortalGateway, PortalLogin, PortalRoute, AttemptReviewModal, AuthorizedSnapshot
+│       ├── context/          # AuthContext (role validation & localStorage session persistence)
+│       ├── portals/staff/    # StaffLayout, StaffDashboardPage, UsersPage, SubjectsPage, QuestionsPage, ExaminationsPage, MonitoringResultsPage
+│       ├── portals/student/  # StudentLayout, StudentExamsPage, ExamRunnerPage, StudentResultsPage
+│       └── utils/            # dateTime.js (UTC/local conversion), proctoringMedia.js (webcam JPEG + 16kHz WAV capture)
+├── proctoring/
+│   ├── main.py               # FastAPI service (:8000) + AttemptTracker streak/cooldown engine
+│   ├── camera_analyzer.py    # Thread-safe MediaPipe FaceLandmarker (count/gaze) & EfficientDet-Lite0 (phone)
+│   ├── audio_analyzer.py     # SciPy 4th-order Butterworth vocal bandpass (300-3400Hz) + mute guard
+│   ├── models/               # face_landmarker.task & efficientdet_lite0.tflite (gitignored)
+│   └── requirements.txt      # Python 3.12 pinned packages
+├── postman/                  # Postman v3 YAML workspace (46 requests, 64 assertions)
+└── docs/                     # PRD, Implementation Plan, Status Tracker, ER-DIAGRAM, ARCHITECTURE, API-DOCUMENTATION, HOW-TO-RUN, screenshots/
 ```
 
 ---
 
-## 4. Key Technical Decisions & Justifications
+## 4. Technical Decisions and Justifications
 
-### 4.1 Authoritative Server-Side Time & Dual Auto-Finalization
-- **Decision**: Store all timestamps in UTC (`DateTimeOffset` → PostgreSQL `timestamptz`) and compute `EffectiveEndUtc = Min(StartedAtUtc + DurationMinutes, ScheduledEndUtc)`.
-- **Why**: Client clocks can be manipulated or out of sync. On the frontend, `ExamRunnerPage` computes `serverOffsetMs = Date.parse(serverUtcNow) - Date.now()` solely for display. On the backend, expiration is enforced in **two places**:
-  1. **Lazily** inside `AttemptService` (`GetAssignedExams`, `StartOrResume`, `GetSession`, `SaveAnswer`, `Submit`) — immediately finalizing and returning `409 Conflict` if `UtcNow >= EffectiveEndUtc`.
-  2. **Proactively** via `AttemptAutoFinalizationBackgroundService` every 15 seconds — finalizing and grading abandoned or disconnected sessions even if the student closes their browser.
+### 4.1 Server-Authoritative UTC Timing & Dual Auto-Finalization
+- **Decision**: Persist all timestamps in UTC (`DateTimeOffset` → PostgreSQL `timestamptz`) and compute `EffectiveEndUtc = Min(StartedAtUtc + DurationMinutes, ScheduledEndUtc)`. Enforce expiration **both lazily** in `AttemptService` and **proactively** every 15s in `AttemptAutoFinalizationBackgroundService`.
+- **Justification**: Browser clocks can drift or be paused via DevTools, and students may close tabs before submitting. React computes `serverOffsetMs` strictly for countdown UX, while the backend remains authoritative for start windows, answer acceptance, and automatic grading.
 
-### 4.2 Answer-Key Isolation & Duplicate Prevention
-- **Decision**: Student attempt endpoints serialize `AttemptOptionDto` (`Id`, `OptionText`, `OptionOrder`) without `IsCorrect`. Answer review (`/api/results/attempt/{id}/review`) is blocked until `AttemptStatus != InProgress` AND `Examination.ResultsPublished == true`.
-- **Database Guarantees**: Unique indexes on `(ExaminationId, StudentId)` in `ExamAttempts`, `(ExamAttemptId, QuestionId)` in `StudentAnswers`, and `ExamAttemptId` in `ExamResults`, combined with transactional evaluation in `EvaluationService`, prevent duplicate submissions and duplicate results even under concurrent requests (such as React `<StrictMode>` double-mounts).
+### 4.2 Answer-Key Isolation & Idempotent Grading
+- **Decision**: Omit `IsCorrect` from `AttemptOptionDto`, block answer review until `AttemptStatus != InProgress` AND `ResultsPublished == true`, and enforce unique indexes on `ExamAttempts(ExaminationId, StudentId)` and `ExamResults(ExamAttemptId)`.
+- **Justification**: Prevents inspecting network responses for correct options mid-exam and guarantees concurrent submit calls or background auto-finalization cannot double-grade attempts (`409 Conflict`).
 
-### 4.3 Best-Effort Browser Monitoring & Anti-Copy Controls
-- **Decision**: Monitor `visibilitychange` (`TabSwitch`), `window.blur` (`FocusLoss`), `fullscreenchange` (`FullscreenExit`), `paste` (`PasteAttempt`), `contextmenu` (`ContextMenuAttempt`), `PrintScreen` (`PrintScreenAttempt`), and `copy`/`cut` (clipboard scrambling + immediate alert + DB log), plus `user-select: none`, `@media print` hiding, and a dynamic student watermark.
-- **Justification**: Web browsers intentionally sandbox OS actions (`Alt+Tab`, OS screenshot tools). Per competition rules, ExamSphere treats monitoring events strictly as **best-effort review signals** for Examiners and Administrators rather than claiming impossible OS-level cheat prevention.
+### 4.3 Two Separate Portals in One Vite Application
+- **Decision**: Host Staff Portal (`/staff/*`) and Applicant Portal (`/student/*`) in a single React + Vite codebase with `PortalRoute` guard enforcement rather than splitting into two duplicate frontend repositories.
+- **Justification**: Eliminates duplicated API client and utility maintenance while keeping distinct UI themes, navigation shells, and strict role boundaries (`Administrator`/`Examiner` vs `Student`).
 
-### 4.4 Inline Question Creation into Question Bank
-- **Decision**: `POST /api/examinations` and `PUT /api/examinations/{id}` accept both `questionIds` and inline `newQuestions`.
-- **Why**: Examiners can author questions seamlessly while building an exam without switching screens, while `ExaminationService` persists every inline question into `Questions` + `QuestionOptions` inside the same database transaction so it remains reusable in the Question Bank.
+### 4.4 Best-Effort Browser Signals & Anti-Copy Clipboard Scrambling
+- **Decision**: Record `TabSwitch`, `FocusLoss`, `FullscreenExit`, `PasteAttempt`, `ContextMenuAttempt`, and `PrintScreenAttempt`; intercept `copy`/`cut` and `Ctrl/Cmd+C`/`X` to write `crypto.getRandomValues` gibberish to the clipboard, alert the candidate, and log `CopyAttempt`; apply CSS `user-select: none`, `@media print` hiding, and per-attempt watermarks.
+- **Justification**: Browsers sandbox OS actions (`Alt+Tab`, external screen-capture tools). Treating browser signals transparently as **best-effort audit evidence** alongside active copy deterrence avoids fragile hacks while giving examiners clear visibility.
+
+### 4.5 Dedicated Python 3.12 AI Proctoring Microservice (`proctoring/`)
+- **Decision**: Run MediaPipe CV (`FaceLandmarker` + `EfficientDet-Lite0`) and SciPy audio filtering in a separate Python 3.12 FastAPI service (`:8000`) instead of native C++ bindings inside `.NET` or heavy WASM inference on client laptops.
+- **Justification**: Keeps `.NET 10` focused on core domain state, transactions, and RBAC; leverages official Python 3.12 prebuilt wheels (`mediapipe`, `opencv-python-headless`, `scipy`) cleanly isolated from system Python 3.15; and keeps client browser CPU load low.
+
+### 4.6 RBAC-Protected Local JPEG Snapshot Evidence
+- **Decision**: Validate base64 JPEGs (`<= 400 KB`, `FF D8 FF` magic bytes) in `MonitoringService` before saving under `backend/Uploads/proctoring/{examId}/{attemptId}/`, and serve them exclusively through `GET /api/monitoring/snapshots/{logId}` (`Administrator, Examiner` + ownership check).
+- **Justification**: Avoids bloating PostgreSQL rows with raw binary blobs while preventing unauthenticated static URL access or arbitrary file uploads.

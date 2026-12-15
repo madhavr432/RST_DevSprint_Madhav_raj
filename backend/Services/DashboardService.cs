@@ -155,6 +155,8 @@ public class DashboardService(AppDbContext db) : IDashboardService
                     FocusLossCount = counts.FocusLoss,
                     PasteAttemptCount = counts.PasteAttempt,
                     ContextMenuAttemptCount = counts.ContextMenuAttempt,
+                    CameraViolationCount = counts.CameraViolation,
+                    AudioViolationCount = counts.AudioViolation,
                     TotalEvents = counts.Total,
                     LastEventAtUtc = lastEventAt
                 };

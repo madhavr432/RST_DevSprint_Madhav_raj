@@ -23,5 +23,8 @@ public class ExamActivityLog
     [MaxLength(500)]
     public string? Details { get; set; }
 
+    [MaxLength(300)]
+    public string? SnapshotPath { get; set; }
+
     public DateTimeOffset OccurredAtUtc { get; set; } = DateTimeOffset.UtcNow;
 }

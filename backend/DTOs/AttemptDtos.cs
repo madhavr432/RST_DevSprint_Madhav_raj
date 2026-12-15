@@ -18,6 +18,7 @@ public class AssignedExamDto
     public int? DurationMinutes { get; set; }
     public int QuestionCount { get; set; }
     public bool ResultsPublished { get; set; }
+    public bool RequireAiProctoring { get; set; }
     public string StudentExamStatus { get; set; } = string.Empty;
     public int? AttemptId { get; set; }
     public DateTimeOffset? EffectiveEndUtc { get; set; }
@@ -60,6 +61,7 @@ public class AttemptSessionDto
     public DateTimeOffset ServerUtcNow { get; set; }
     public int RemainingSeconds { get; set; }
     public AttemptStatus Status { get; set; }
+    public bool RequireAiProctoring { get; set; }
     public IReadOnlyList<AttemptQuestionDto> Questions { get; set; } = Array.Empty<AttemptQuestionDto>();
 }
 

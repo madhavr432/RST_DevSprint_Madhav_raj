@@ -11,6 +11,8 @@ import {
   Copy,
   AlertTriangle,
   MousePointerClick,
+  Camera,
+  Mic,
 } from 'lucide-react';
 import { dashboardApi } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -137,6 +139,20 @@ export function StaffDashboardPage() {
             </div>
             <div className="stat-value">{ac.contextMenuAttempt}</div>
           </div>
+          <div className="stat-card">
+            <div className="stat-card-head">
+              <div className="stat-label">Camera AI</div>
+              <span className="stat-icon"><Camera size={15} /></span>
+            </div>
+            <div className="stat-value">{ac.cameraViolation ?? 0}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-card-head">
+              <div className="stat-label">Mic Voice</div>
+              <span className="stat-icon"><Mic size={15} /></span>
+            </div>
+            <div className="stat-value">{ac.audioViolation ?? 0}</div>
+          </div>
         </div>
 
         <h3 style={{ margin: '0.5rem 0 0.75rem' }}>Student-Wise Activity Breakdown</h3>
@@ -155,6 +171,8 @@ export function StaffDashboardPage() {
                   <th>Copy / Paste</th>
                   <th>Focus Losses</th>
                   <th>Context Menu</th>
+                  <th>Camera AI</th>
+                  <th>Mic Voice</th>
                   <th>Total Signals</th>
                   <th>Last Event</th>
                   <th>Timeline</th>
@@ -174,6 +192,8 @@ export function StaffDashboardPage() {
                     <td>{sa.copyAttemptCount + sa.pasteAttemptCount}</td>
                     <td>{sa.focusLossCount}</td>
                     <td>{sa.contextMenuAttemptCount}</td>
+                    <td>{sa.cameraViolationCount ?? 0}</td>
+                    <td>{sa.audioViolationCount ?? 0}</td>
                     <td>
                       <span className={`badge ${sa.totalEvents > 0 ? 'badge-warning' : 'badge-success'}`}>
                         {sa.totalEvents}

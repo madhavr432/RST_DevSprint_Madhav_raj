@@ -48,6 +48,10 @@ namespace ExamSphere.Api.Migrations
                     b.Property<DateTimeOffset>("OccurredAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("SnapshotPath")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<int>("StudentId")
                         .HasColumnType("integer");
 
@@ -232,6 +236,9 @@ namespace ExamSphere.Api.Migrations
 
                     b.Property<int>("PassingMarks")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("RequireAiProctoring")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("ResultsPublished")
                         .HasColumnType("boolean");
