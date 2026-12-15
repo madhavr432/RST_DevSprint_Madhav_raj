@@ -3,7 +3,7 @@
 > **Living Document:** Updated after every development phase so you always have an exact record of the tech stack, completed work, remaining work, and Postman API testing evidence (with screenshots).
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 4 Complete → Next: **Phase 5 (Student Attempts, Answers, Evaluation, Results & Monitoring APIs)**
+**Current Phase:** Phase 5 Complete (100% Backend APIs Done!) → Next: **Phase 6 (React Frontend — 2 Separate Portals)**
 
 ---
 
@@ -12,7 +12,7 @@
 | Component | Technology & Version | Status | Notes |
 |---|---|---|---|
 | **Language** | C# (.NET 10) | Verified on machine (`10.0.405`) | Backend Web API |
-| **Backend Framework** | ASP.NET Core Web API (.NET 10) | Active (`backend/ExamSphere.Api.csproj`) | Controllers, Services, Middleware, BackgroundService, Swagger on port 5000 |
+| **Backend Framework** | ASP.NET Core Web API (.NET 10) | Complete (`backend/ExamSphere.Api.csproj`) | All 9 API modules, Services, Middleware, BackgroundService, Swagger on port 5000 |
 | **ORM** | Entity Framework Core + Npgsql (`10.0.0`) | Configured & Migrated | `InitialCreate` migration applied to PostgreSQL |
 | **Database** | PostgreSQL 18 (`postgresql-x64-18`) | Running & Seeded | `examsphere` DB created with all 11 tables + seed data |
 | **Authentication** | JWT Bearer + `PasswordHasher<User>` | Implemented & Verified | `AuthController`, `UsersController`, `JwtTokenService`, role claims (`Administrator`, `Examiner`, `Student`) |
@@ -26,8 +26,8 @@
 ## 2. Work Done vs. Work Remaining
 
 ### Summary Progress
-- **Completed:** Planning & Docs, Phase 0 (Git/Env/PostgreSQL DB), Phase 1 (Backend Skeleton, EF Core Schema, Migrations, `DbSeeder`), Phase 2 (JWT Auth, `AuthController`, `UsersController`), Phase 3 (Subjects & Question Bank CRUD), Phase 4 (Examination Scheduling, Assignments, `EvaluationService`, `AttemptAutoFinalizationBackgroundService`)
-- **Remaining:** Phases 5 through 8 (plus optional Phase 9 Webcam Proctoring)
+- **Completed:** Planning & Docs, Phase 0 (Git/Env/PostgreSQL DB), Phase 1 (EF Core Schema, Migrations, `DbSeeder`), Phase 2 (JWT Auth & User Management), Phase 3 (Subjects & Question Bank), Phase 4 (Scheduling, Assignments & Background Auto-Finalization), Phase 5 (Student Attempts, Answer Saving, Evaluation Results, Monitoring & Dashboard APIs — **Full Backend Complete**)
+- **Remaining:** Phase 6 (React Frontend — Staff & Applicant Portals), Phase 7 (Postman Collection + Screenshots), Phase 8 (Final Docs & `README.md`), Phase 9 *(Optional Bonus: Webcam AI Proctoring)*
 
 ### Phase Tracker
 
@@ -39,8 +39,8 @@
 | **Phase 2** | Auth (JWT) & User Management | **Done** | Implemented `JwtTokenService`, `AuthService`, `UserService`, `AuthController`, `UsersController`, `.env` loader; verified 12 positive & negative auth/RBAC scenarios | — |
 | **Phase 3** | Subjects & Question Bank APIs | **Done** | Implemented `SubjectService`, `QuestionService`, `SubjectsController`, `QuestionsController`; verified 13 CRUD, validation, and RBAC cases | — |
 | **Phase 4** | Exam Scheduling & Auto-Finalization | **Done** | Implemented `ExaminationService`, `EvaluationService`, `ExaminationsController`, `AttemptAutoFinalizationBackgroundService`; verified all 12 scheduling, marks, publish, and background auto-finalization checks | — |
-| **Phase 5** | Attempts, Evaluation, Results & Monitoring APIs | **Next** | — | `AttemptsController`, `ResultsController`, `MonitoringController`, `DashboardController` |
-| **Phase 6** | React Frontend (2 Separate Portals) | **Pending** | — | Staff Portal (`/staff/*`), Applicant Portal (`/student/*`), Exam Runner, clipboard scrambler + alert + DB logging |
+| **Phase 5** | Attempts, Evaluation, Results & Monitoring APIs | **Done** | Implemented `AttemptService`, `ResultService`, `MonitoringService`, `DashboardService` + 4 controllers; verified all 12 E2E student/monitoring/dashboard scenarios | — |
+| **Phase 6** | React Frontend (2 Separate Portals) | **Next** | — | Staff Portal (`/staff/*`), Applicant Portal (`/student/*`), Exam Runner, clipboard scrambler + alert + DB logging |
 | **Phase 7** | Postman Collection & End-to-End Testing | **Pending** | — | Postman collection (9 groups + 5 negative tests), live API & UI verification, Postman screenshots |
 | **Phase 8** | Final Documentation & README | **Pending** | — | `README.md`, `API-DOCUMENTATION.md`, `ER-DIAGRAM.md`, `ARCHITECTURE.md`, `HOW-TO-RUN.md`, UI screenshots |
 | **Phase 9** | *(Bonus)* Webcam AI Proctoring | **Pending** | — | MediaPipe gaze/face + TensorFlow.js phone detection (only after Phases 0–8 are 100% done) |
@@ -53,7 +53,7 @@
 - [x] **Feature 2:** Subject & MCQ Question Bank CRUD (4 options, 1 correct, marks, difficulty, answers hidden from students)
 - [x] **Feature 3:** Exam Creation, Scheduling (UTC), Student Assignment, Publish toggle & Server-Side Auto-End
 - [ ] **Feature 4:** Student Exam Interface (Assigned list, instructions, navigation, auto-save, server countdown, refresh recovery, submit confirm)
-- [ ] **Feature 5:** Automatic MCQ Evaluation & Role-Scoped Results (Duplicate submission/result prevention)
+- [x] **Feature 5:** Automatic MCQ Evaluation & Role-Scoped Results (Duplicate submission/result prevention)
 - [ ] **Feature 6:** Browser Activity Monitoring (`TabSwitch`, `FocusLoss`, `FullscreenExit`, `CopyAttempt` with clipboard random-char scrambling + applicant alert + DB persistence, `PasteAttempt`, `ContextMenuAttempt`)
 - [ ] **Feature 7:** Admin & Examiner Dashboards (User/exam counts, upcoming/active/completed, participation, pass/fail summary, activity logs)
 - [ ] **Deliverables:** EF Migrations, Swagger/OpenAPI, Postman Collection, `README.md`, `/docs/*`, `.env.example` templates
