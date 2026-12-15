@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using ExamSphere.Api.BackgroundServices;
 using ExamSphere.Api.Data;
 using ExamSphere.Api.Middleware;
 using ExamSphere.Api.Models;
@@ -47,6 +48,9 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ISubjectService, SubjectService>();
 builder.Services.AddScoped<IQuestionService, QuestionService>();
+builder.Services.AddScoped<IExaminationService, ExaminationService>();
+builder.Services.AddScoped<IEvaluationService, EvaluationService>();
+builder.Services.AddHostedService<AttemptAutoFinalizationBackgroundService>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
