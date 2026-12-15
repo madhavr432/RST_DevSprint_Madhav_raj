@@ -3,7 +3,7 @@
 > **Living Document:** Updated after every development phase so you always have an exact record of the tech stack, completed work, remaining work, and Postman API testing evidence (with screenshots).
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 2 Complete → Next: **Phase 3 (Subjects & Question Bank APIs)**
+**Current Phase:** Phase 3 Complete → Next: **Phase 4 (Examination Creation, Scheduling & Server-Side Auto-Finalization)**
 
 ---
 
@@ -26,8 +26,8 @@
 ## 2. Work Done vs. Work Remaining
 
 ### Summary Progress
-- **Completed:** Planning & Docs, Phase 0 (Git/Env/PostgreSQL DB), Phase 1 (Backend Skeleton, 11 EF Core Models, Migrations, `DbSeeder`, `/api/health`), Phase 2 (JWT Auth, `.env` loading, `AuthController`, `UsersController` with RBAC)
-- **Remaining:** Phases 3 through 8 (plus optional Phase 9 Webcam Proctoring)
+- **Completed:** Planning & Docs, Phase 0 (Git/Env/PostgreSQL DB), Phase 1 (Backend Skeleton, 11 EF Core Models, Migrations, `DbSeeder`, `/api/health`), Phase 2 (JWT Auth, `.env` loading, `AuthController`, `UsersController` with RBAC), Phase 3 (Subjects & MCQ Question Bank CRUD with 4-option validation)
+- **Remaining:** Phases 4 through 8 (plus optional Phase 9 Webcam Proctoring)
 
 ### Phase Tracker
 
@@ -37,8 +37,8 @@
 | **Phase 0** | Git, `.gitignore`, PostgreSQL DB & Env Templates | **Done** | Verified Git remote, updated `.gitignore`, created `.env.example` templates, created `examsphere` DB | — |
 | **Phase 1** | Backend Skeleton & EF Core Schema | **Done** | Created .NET 10 Web API, 11 entities, `AppDbContext`, `ExceptionHandlingMiddleware`, `InitialCreate` migration, `DbSeeder`, `/api/health` | — |
 | **Phase 2** | Auth (JWT) & User Management | **Done** | Implemented `JwtTokenService`, `AuthService`, `UserService`, `AuthController`, `UsersController`, `.env` loader; verified 12 positive & negative auth/RBAC scenarios | — |
-| **Phase 3** | Subjects & Question Bank APIs | **Next** | — | `SubjectsController`, `QuestionsController` (4 options, 1 correct answer, marks, difficulty, validation) |
-| **Phase 4** | Exam Scheduling & Auto-Finalization | **Pending** | — | `ExaminationsController`, assignments, UTC scheduling, `AttemptAutoFinalizationBackgroundService` |
+| **Phase 3** | Subjects & Question Bank APIs | **Done** | Implemented `SubjectService`, `QuestionService`, `SubjectsController`, `QuestionsController`; verified 13 CRUD, validation, and RBAC cases | — |
+| **Phase 4** | Exam Scheduling & Auto-Finalization | **Next** | — | `ExaminationsController`, assignments, UTC scheduling, `AttemptAutoFinalizationBackgroundService` |
 | **Phase 5** | Attempts, Evaluation, Results & Monitoring APIs | **Pending** | — | `AttemptsController`, `EvaluationService`, `ResultsController`, `MonitoringController`, `DashboardController` |
 | **Phase 6** | React Frontend (2 Separate Portals) | **Pending** | — | Staff Portal (`/staff/*`), Applicant Portal (`/student/*`), Exam Runner, clipboard scrambler + alert + DB logging |
 | **Phase 7** | Postman Collection & End-to-End Testing | **Pending** | — | Postman collection (9 groups + 5 negative tests), live API & UI verification, Postman screenshots |
@@ -50,7 +50,7 @@
 ## 3. Feature Checklist (Aligned with PDF)
 
 - [x] **Feature 1:** JWT Authentication & Admin User Management (Create/Update/Deactivate, hashed passwords, RBAC)
-- [ ] **Feature 2:** Subject & MCQ Question Bank CRUD (4 options, 1 correct, marks, difficulty, answers hidden from students)
+- [x] **Feature 2:** Subject & MCQ Question Bank CRUD (4 options, 1 correct, marks, difficulty, answers hidden from students)
 - [ ] **Feature 3:** Exam Creation, Scheduling (UTC), Student Assignment, Publish toggle & Server-Side Auto-End
 - [ ] **Feature 4:** Student Exam Interface (Assigned list, instructions, navigation, auto-save, server countdown, refresh recovery, submit confirm)
 - [ ] **Feature 5:** Automatic MCQ Evaluation & Role-Scoped Results (Duplicate submission/result prevention)
